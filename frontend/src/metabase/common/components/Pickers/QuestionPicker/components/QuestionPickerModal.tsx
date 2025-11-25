@@ -3,10 +3,10 @@ import { t } from "ttag";
 
 import type { RecentItem } from "metabase-types/api";
 
-import type { EntityPickerTab } from "../../../EntityPicker";
+// import type { EntityPickerTab } from "../../../EntityPicker";
 import {
   EntityPickerModal,
-  defaultOptions as defaultEntityPickerOptions,
+  // defaultOptions as defaultEntityPickerOptions,
 } from "../../../EntityPicker";
 import { useLogRecentItem } from "../../../EntityPicker/hooks/use-log-recent-item";
 import type {
@@ -20,7 +20,7 @@ import type {
 
 import {
   QuestionPicker,
-  defaultOptions as defaultQuestionPickerOptions,
+  // defaultOptions as defaultQuestionPickerOptions,
 } from "./QuestionPicker";
 
 interface QuestionPickerModalProps {
@@ -49,8 +49,8 @@ const canSelectItem = (
 };
 
 const defaultOptions: QuestionPickerOptions = {
-  ...defaultEntityPickerOptions,
-  ...defaultQuestionPickerOptions,
+  // ...defaultEntityPickerOptions,
+  // ...defaultQuestionPickerOptions,
 };
 
 export const QuestionPickerModal = ({
@@ -98,69 +98,69 @@ export const QuestionPickerModal = ({
   const [metricsPath, setMetricsPath] = useState<QuestionPickerStatePath>();
   const [questionsPath, setQuestionsPath] = useState<QuestionPickerStatePath>();
 
-  const tabs: EntityPickerTab<
-    QuestionPickerItem["id"],
-    QuestionPickerItem["model"],
-    QuestionPickerItem
-  >[] = [
-    {
-      id: "questions-tab",
-      displayName: t`Questions`,
-      models: ["card" as const],
-      folderModels: ["collection" as const],
-      icon: "folder",
-      render: ({ onItemSelect }) => (
-        <QuestionPicker
-          initialValue={value}
-          models={["card", "dashboard"]}
-          options={{ ...options, showLibrary: false }}
-          path={questionsPath}
-          onInit={onItemSelect}
-          onItemSelect={onItemSelect}
-          onPathChange={setQuestionsPath}
-          shouldDisableItem={shouldDisableItem}
-        />
-      ),
-    },
-    {
-      id: "models-tab",
-      displayName: t`Models`,
-      models: ["dataset" as const],
-      folderModels: ["collection" as const],
-      icon: "model",
-      render: ({ onItemSelect }) => (
-        <QuestionPicker
-          initialValue={value}
-          models={["dataset"]}
-          options={options}
-          path={modelsPath}
-          onInit={onItemSelect}
-          onItemSelect={onItemSelect}
-          onPathChange={setModelsPath}
-          shouldDisableItem={shouldDisableItem}
-        />
-      ),
-    },
-    {
-      id: "metrics-tab",
-      displayName: t`Metrics`,
-      models: ["metric" as const],
-      folderModels: ["collection" as const],
-      icon: "metric",
-      render: ({ onItemSelect }) => (
-        <QuestionPicker
-          initialValue={value}
-          models={["metric"]}
-          options={options}
-          path={metricsPath}
-          onInit={onItemSelect}
-          onItemSelect={onItemSelect}
-          onPathChange={setMetricsPath}
-          shouldDisableItem={shouldDisableItem}
-        />
-      ),
-    },
-  ];
+  // const tabs: EntityPickerTab<
+  //   QuestionPickerItem["id"],
+  //   QuestionPickerItem["model"],
+  //   QuestionPickerItem
+  // >[] = [
+  //   {
+  //     id: "questions-tab",
+  //     displayName: t`Questions`,
+  //     models: ["card" as const],
+  //     folderModels: ["collection" as const],
+  //     icon: "folder",
+  //     render: ({ onItemSelect }) => (
+  //       <QuestionPicker
+  //         initialValue={value}
+  //         models={["card", "dashboard"]}
+  //         options={{ ...options, showLibrary: false }}
+  //         path={questionsPath}
+  //         onInit={onItemSelect}
+  //         onItemSelect={onItemSelect}
+  //         onPathChange={setQuestionsPath}
+  //         shouldDisableItem={shouldDisableItem}
+  //       />
+  //     ),
+  //   },
+  //   {
+  //     id: "models-tab",
+  //     displayName: t`Models`,
+  //     models: ["dataset" as const],
+  //     folderModels: ["collection" as const],
+  //     icon: "model",
+  //     render: ({ onItemSelect }) => (
+  //       <QuestionPicker
+  //         initialValue={value}
+  //         models={["dataset"]}
+  //         options={options}
+  //         path={modelsPath}
+  //         onInit={onItemSelect}
+  //         onItemSelect={onItemSelect}
+  //         onPathChange={setModelsPath}
+  //         shouldDisableItem={shouldDisableItem}
+  //       />
+  //     ),
+  //   },
+  //   {
+  //     id: "metrics-tab",
+  //     displayName: t`Metrics`,
+  //     models: ["metric" as const],
+  //     folderModels: ["collection" as const],
+  //     icon: "metric",
+  //     render: ({ onItemSelect }) => (
+  //       <QuestionPicker
+  //         initialValue={value}
+  //         models={["metric"]}
+  //         options={options}
+  //         path={metricsPath}
+  //         onInit={onItemSelect}
+  //         onItemSelect={onItemSelect}
+  //         onPathChange={setMetricsPath}
+  //         shouldDisableItem={shouldDisableItem}
+  //       />
+  //     ),
+  //   },
+  // ];
 
   const filteredTabs = tabs.filter((tab) =>
     tab.models.every((m) => models.includes(m as QuestionPickerModel)),
@@ -169,7 +169,7 @@ export const QuestionPickerModal = ({
   return (
     <EntityPickerModal
       title={title}
-      onItemSelect={handleItemSelect}
+      onChange={handleItemSelect}
       canSelectItem={canSelectItem(selectedItem)}
       onConfirm={handleConfirm}
       onClose={onClose}

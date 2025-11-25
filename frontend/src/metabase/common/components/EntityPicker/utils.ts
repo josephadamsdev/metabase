@@ -1,26 +1,24 @@
-import { c, msgid, t } from "ttag";
-
-import type { ObjectWithModel } from "metabase/lib/icon";
 import { getIcon } from "metabase/lib/icon";
-import {
-  type DatabaseId,
-  SEARCH_MODELS,
-  type SearchModel,
-  type SearchResult,
-  type SearchResultId,
+import type {
+  CollectionItemModel,
+  CollectionNamespace,
+  CollectionType,
+  RecentItem,
+  SearchResult,
 } from "metabase-types/api";
 import { isObject } from "metabase-types/guards";
 
-import { RECENTS_TAB_ID } from "./constants";
-import type {
-  EntityPickerSearchScope,
-  EntityPickerTab,
-  SearchItem,
-  TypeWithModel,
+import {
+  type EntityPickerProps,
+  type OmniPickerCollectionItem,
+  type OmniPickerFolderItem,
+  OmniPickerFolderModel,
+  type OmniPickerItem,
+  type PickerItemFunctions,
 } from "./types";
 
-export const getEntityPickerIcon = <Id, Model extends string>(
-  item: TypeWithModel<Id, Model>,
+export const getEntityPickerIcon = (
+  item: OmniPickerItem,
   {
     isSelected,
     isTenantUser,
@@ -29,11 +27,15 @@ export const getEntityPickerIcon = <Id, Model extends string>(
     isTenantUser?: boolean;
   } = {},
 ) => {
-  const icon = getIcon(item as ObjectWithModel, { isTenantUser });
+  const icon = getIcon(item, { isTenantUser });
 
   if (["person", "group"].includes(icon.name)) {
     // should inherit color
     return icon;
+  }
+
+  if (item.id === "search-results") {
+    icon.name = "search";
   }
 
   if (isSelected && !icon.color) {
@@ -44,204 +46,228 @@ export const getEntityPickerIcon = <Id, Model extends string>(
     icon.name = "folder_filled";
   }
 
+  if (item.id === "recents") {
+    icon.name = "clock";
+  }
+
   return { ...icon, color: undefined, c: icon.color ?? "brand" };
 };
 
-export const isSelectedItem = <Id, Model extends string>(
-  item: TypeWithModel<Id, Model>,
-  selectedItem: TypeWithModel<Id, Model> | null,
+const isSameNamespace = (item1: OmniPickerItem, item2: OmniPickerItem): boolean => {
+  if (!("namespace" in item1) || !("namespace" in item2)) {
+    return true;
+  }
+
+  return item1.namespace === item2.namespace;
+}
+
+export const isSelectedItem = (
+  item: OmniPickerItem,
+  selectedItem: OmniPickerItem | null,
 ): boolean => {
   return (
     !!selectedItem &&
     item.id === selectedItem.id &&
     item.model === selectedItem.model
+    && isSameNamespace(item, selectedItem)
   );
 };
 
-export const computeInitialTabId = <
-  Id extends SearchResultId,
-  Model extends string,
-  Item extends TypeWithModel<Id, Model>,
->({
-  initialValue,
-  tabs,
-  defaultToRecentTab,
-}: {
-  initialValue?: Partial<Item>;
-  tabs: EntityPickerTab<Id, Model, Item>[];
-  defaultToRecentTab: boolean;
-}): string => {
-  const hasRecents = tabs.some((tab) => tab.id === RECENTS_TAB_ID);
-
-  if (hasRecents && defaultToRecentTab) {
-    return RECENTS_TAB_ID;
-  }
-
-  const initialValueTab =
-    initialValue?.model &&
-    tabs.find((tab) => tab.models.includes(initialValue.model as Model));
-
-  if (initialValueTab) {
-    return initialValueTab.id;
-  }
-
-  return tabs[0]?.id;
+const isValidItem = (
+  item: unknown,
+): item is OmniPickerItem => {
+  return isObject(item)
+    && "model" in item
+    && typeof item.model === "string"
+    && !!item.id;
 };
 
-const emptySearchResultTranslationContext = c(
-  "the title of a ui tab that contains search results",
-);
-const searchResultTranslationContext = c(
-  "the title of a ui tab that contains search results where {0} is the number of search results and {1} is the user-supplied search query.",
-);
+/**
+ * Given a set of models and optional custom functions,
+ * return a complete set of item functions for the EntityPicker to use.
+ *
+ * Custom functions can narrow the result set, but cannot expand it.
+ */
 
-export function getSearchTabText(
-  searchResults: SearchItem[] | null,
-  searchQuery: string,
-): string {
-  if (!searchResults || !searchResults.length) {
-    return emptySearchResultTranslationContext.t`Search results`;
-  }
+export function getItemFunctions({
+  models,
+  isFolderItem,
+  isHiddenItem,
+  isDisabledItem,
+  isSelectableItem,
+}:{
+  models: EntityPickerProps["models"]
+} & Partial<PickerItemFunctions>): PickerItemFunctions {
+  const modelSet = new Set(models);
 
-  return searchResultTranslationContext.ngettext(
-    msgid`${searchResults.length} result for "${searchQuery.trim()}"`,
-    `${searchResults.length} results for "${searchQuery.trim()}"`,
-    searchResults.length,
-  );
-}
-
-export const getSearchModels = <
-  Id extends SearchResultId,
-  Model extends string,
-  Item extends TypeWithModel<Id, Model>,
->(
-  tabs: EntityPickerTab<Id, Model, Item>[],
-): SearchModel[] => {
-  return tabs.flatMap(({ models }) => {
-    return models && isArrayOfSearchModels(models) ? models : [];
-  });
-};
-
-export const getSearchFolderModels = <
-  Id extends SearchResultId,
-  Model extends string,
-  Item extends TypeWithModel<Id, Model>,
->(
-  tabs: EntityPickerTab<Id, Model, Item>[],
-): Model[] => {
-  return tabs.flatMap(({ folderModels }) => folderModels);
-};
-
-export const isSearchFolder = <
-  Id extends SearchResultId,
-  Model extends string,
-  Item extends TypeWithModel<Id, Model>,
->(
-  folder: Item,
-  folderModels: Model[],
-) => {
-  return (
-    folder.id !== "personal" &&
-    folder.id !== "databases" &&
-    folderModels.includes(folder.model)
-  );
-};
-
-const isSearchModel = (model: string): model is SearchModel => {
-  return SEARCH_MODELS.some((searchModel) => searchModel === model);
-};
-
-const isArrayOfSearchModels = (models: string[]): models is SearchModel[] => {
-  return models.every(isSearchModel);
-};
-
-export const getSearchInputPlaceholder = <
-  Id extends SearchResultId,
-  Model extends string,
-  Item extends TypeWithModel<Id, Model>,
->(
-  folder: Item | undefined,
-): string => {
-  if (folder?.model === "collection") {
-    return t`Search this collection or everywhere…`;
-  }
-
-  if (folder?.model === "database") {
-    return t`Search this database or everywhere…`;
-  }
-
-  if (folder?.model === "schema") {
-    // we're not showing schema selection step if there's only 1 schema
-    if (isSchemaItem(folder) && folder.isOnlySchema) {
-      return t`Search this database or everywhere…`;
+  const isFolderBase = (
+    item: OmniPickerItem | unknown,
+  ) => {
+    if (!isValidItem(item)) {
+      return false;
     }
 
-    return t`Search this schema or everywhere…`;
+    if (
+      item.model === OmniPickerFolderModel.Database ||
+      item.model === OmniPickerFolderModel.Schema
+    ) {
+      return true;
+    }
+
+    if (item.model === OmniPickerFolderModel.Collection) {
+      if (!("here" in item) && !("below" in item)) {
+        return false;
+      }
+
+      const hereBelowSet = Array.from(
+        new Set([
+          ...("here" in item && Array.isArray(item.here) ? item.here : []),
+          ...("below" in item && Array.isArray(item.below) ? item.below : []),
+        ])
+      );
+
+      if (hereBelowSet.some((hereBelowModel) => modelSet.has(hereBelowModel))) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const isFolder = (item: OmniPickerItem): item is OmniPickerFolderItem =>
+    isFolderBase(item) && (isFolderItem ? isFolderItem(item) : true);
+
+  // selectable should be narrower than hidden or disabled because
+  // intermediate items should not be disabled, but can't ultimately be selected
+  const isSelectableBase = (item: OmniPickerItem) => {
+    if (!isValidItem(item)) {
+      return false;
+    }
+
+    return modelSet.has(item.model);
   }
 
-  if (folder?.model === "dashboard") {
-    return t`Search this dashboard or everywhere…`;
+  const isSelectable = (item: OmniPickerItem) =>
+    isSelectableBase(item) && (isSelectableItem ? isSelectableItem(item) : true);
+
+  const isHiddenBase = (item: OmniPickerItem) => {
+    if (!isValidItem(item)) {
+      return true;
+    }
+
+    return (
+      !modelSet.has(item.model) &&
+      !isFolder(item)
+    );
+  };
+
+  const isHidden = (item: OmniPickerItem) =>
+    isHiddenBase(item) || (isHiddenItem ? isHiddenItem(item) : false);
+
+  const isDisabledBase = (item: OmniPickerItem) => {
+    if (!isValidItem(item)) {
+      return true;
+    }
+
+    return false;
+  };
+
+  const isDisabled = (item: OmniPickerItem) =>
+    isDisabledBase(item) || (isDisabledItem ? isDisabledItem(item) : false);
+
+  return {
+    isFolderItem: isFolder,
+    isHiddenItem: isHidden,
+    isDisabledItem: isDisabled,
+    isSelectableItem: isSelectable,
+  };
+}
+
+export const validCollectionModels = new Set<CollectionItemModel>([
+  "collection",
+  "dashboard",
+  "document",
+  "card",
+  "dataset",
+  "metric",
+  "table",
+  "snippet",
+  // "transform", //FIXME: api should support this
+]);
+
+const isValidModel = (model: OmniPickerItem['model']): model is CollectionItemModel =>
+  validCollectionModels.has(model as CollectionItemModel);
+
+export const getValidCollectionItemModels = (models: OmniPickerItem['model'][]): CollectionItemModel[] =>
+  models
+  .filter(isValidModel)
+  .concat(["collection"]); // always show folder models, TODO: what about dashboards?
+
+const isCollectionType = (item: OmniPickerCollectionItem): item is OmniPickerCollectionItem & { type: CollectionType} => {
+  return item.model === "collection" && typeof item.type === "string";
+}
+
+/**
+ * Returns the collection type for an item.
+ * Recent items and search results use `collection_type` field,
+ * while regular collection picker items use `type` field.
+ */
+export function getCollectionType( // FIXME, this should not longer be necessary
+  item: OmniPickerCollectionItem | RecentItem | SearchResult,
+): CollectionType | null {
+  if ("collection_type" in item && item.collection_type) {
+    return item.collection_type ?? null;
   }
 
-  return t`Search…`;
+  if (isCollectionType(item)) {
+    return item.type;
+  }
+  return null;
+}
+
+const namespaceMap: Record<string, CollectionNamespace[]> = {
+  normal: [null, "analytics", "shared-tenant-collection", "tenant-specific"],
+  snippet: ["snippets"],
+  transform: ["transforms"],
 };
 
-export const getScopedSearchResults = <
-  Id extends SearchResultId,
-  Model extends string,
-  Item extends TypeWithModel<Id, Model>,
->(
-  searchResults: SearchResult[] | null,
-  searchScope: EntityPickerSearchScope,
-  folder: Item | undefined,
-): SearchResult[] => {
-  if (!searchResults) {
-    return [];
+export const getNamespacesFromModels = (
+  models: OmniPickerItem["model"][],
+): CollectionNamespace[] => {
+  const modelNamespaces: CollectionNamespace[] = [];
+  if (models.includes("snippet")) {
+    modelNamespaces.push(...namespaceMap.snippet);
   }
 
-  if (searchScope === "everywhere" || !folder) {
-    return searchResults;
+  if (models.includes("transform")) {
+    modelNamespaces.push(...namespaceMap.transform);
   }
 
-  if (folder.model === "database") {
-    return searchResults.filter(
-      (result) => result.model === "table" && result.database_id === folder.id,
-    );
+  if (models.some((model) => model !== "snippet" && model !== "transform")) {
+    modelNamespaces.push(...namespaceMap.normal);
   }
 
-  if (folder.model === "schema") {
-    return searchResults.filter(
-      (result) => result.model === "table" && result.table_schema === folder.id,
-    );
-  }
-
-  if (folder.model === "collection") {
-    return searchResults.filter(
-      (result) => result.collection?.id === folder.id,
-    );
-  }
-
-  return [];
+  return modelNamespaces;
 };
 
-export const isSchemaItem = <
-  Id extends SearchResultId,
-  Model extends string,
-  Item extends TypeWithModel<Id, Model>,
->(
-  item: Item,
-): item is Item & {
-  dbId: DatabaseId;
-  dbName: string;
-  isOnlySchema: boolean;
-} => {
-  return (
-    isObject(item) &&
-    "dbId" in item &&
-    typeof item.dbId === "number" &&
-    "dbName" in item &&
-    typeof item.dbName === "string" &&
-    "isOnlySchema" in item &&
-    typeof item.isOnlySchema === "boolean"
-  );
-};
+export const getValidNamespaces = (movingItem?: OmniPickerCollectionItem): CollectionNamespace[] => {
+  if (!movingItem) {
+    return namespaceMap.normal;
+  }
+
+  if (movingItem.model === "collection") {
+    // collections cannot move between namespaces
+    return [movingItem.namespace ?? null];
+  }
+
+  if (movingItem.namespace === "snippets") {
+    return namespaceMap.snippet;
+  }
+
+  if (movingItem.namespace === "transforms") {
+    return namespaceMap.transform;
+  }
+
+  return namespaceMap.normal;
+}
+

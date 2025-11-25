@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import type { Database } from "metabase-types/api";
 
-import { ItemList, ListBox } from "../../EntityPicker";
+import { ItemList } from "../../EntityPicker";
 
 import type { TablePickerFolderItem } from "./types";
 
@@ -43,7 +43,7 @@ export const DatabaseList = ({
   }
 
   return (
-    <ListBox data-testid="item-picker-level-0">
+    <div data-testid="item-picker-level-0">
       <ItemList
         error={error}
         isCurrentLevel={isCurrentLevel}
@@ -54,6 +54,6 @@ export const DatabaseList = ({
         onClick={onClick}
         shouldDisableItem={(item) => shouldDisableItem?.(item) || false}
       />
-    </ListBox>
+    </div>
   );
 };

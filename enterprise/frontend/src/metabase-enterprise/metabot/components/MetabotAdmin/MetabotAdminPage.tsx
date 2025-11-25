@@ -259,15 +259,12 @@ function MetabotCollectionConfigurationPane({
             id: collection?.id ?? null,
             model: "collection",
           }}
-          onChange={(item) =>
-            handleUpdateCollectionId(
-              item as unknown as Pick<MetabotInfo, "id" | "name">,
-            )
-          }
+          onChange={(item) => handleUpdateCollectionId(item as Pick<MetabotInfo, "id" | "name">)}
           onClose={close}
           options={{
-            showRootCollection: true,
-            showPersonalCollections: false,
+            hasRootCollection: true,
+            hasPersonalCollection: false,
+            hasPersonalCollections: false,
           }}
         />
       )}

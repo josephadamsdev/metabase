@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLatest } from "react-use";
 import { t } from "ttag";
 
@@ -34,6 +34,7 @@ import { NotebookCellItem } from "../NotebookCell";
 
 import { EmbeddingDataPicker } from "./EmbeddingDataPicker";
 import { isObjectWithModel } from "./utils";
+import { OmniPickerItem } from "metabase/common/components/EntityPicker";
 
 export interface NotebookDataPickerProps {
   title: string;
@@ -213,6 +214,22 @@ function ModernDataPicker({
     shouldDisableItem,
     shouldDisableDatabase,
   ]);
+
+  const isInDisabledDb = useCallback((item: OmniPickerItem) => {
+    console.log({ item })
+    if (canChangeDatabase) {
+      return false;
+    }
+
+    if (item.model === "database" && item.id !== databaseId) {
+      return true;
+    }
+
+    if (("db_id" in item) && item.db_id !== databaseId) {
+      return true;
+    }
+    return false;
+  }, [canChangeDatabase, databaseId]);
 
   return (
     <>

@@ -52,7 +52,7 @@ export const modelIconMap: Record<IconModel, IconName> = {
   card: "table2",
   segment: "segment",
   metric: "metric",
-  snippet: "unknown",
+  snippet: "snippet",
   document: "document",
   timeline: "calendar",
   transform: "transform",

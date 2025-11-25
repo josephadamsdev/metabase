@@ -4,7 +4,6 @@ import _ from "underscore";
 import { useGetCollectionQuery } from "metabase/api";
 import Link from "metabase/common/components/Link";
 import { MoveModal } from "metabase/common/components/MoveModal";
-import type { CollectionPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
 import { ROOT_COLLECTION } from "metabase/entities/collections";
 import { Dashboards } from "metabase/entities/dashboards";
 import { connect } from "metabase/lib/redux";
@@ -33,16 +32,16 @@ function DashboardMoveModal({
     options: any,
   ) => void;
 }) {
-  const recentsAndSearchFilter = (item: CollectionPickerItem) =>
-    item.model === "collection" && item.id === dashboard.collection_id;
-
   return (
     <MoveModal
       title={t`Move dashboard to…`}
       onClose={onClose}
-      initialCollectionId={dashboard.collection_id ?? "root"}
       canMoveToDashboard={false}
-      entityType="dashboard"
+      movingItem={{
+        ...dashboard,
+        collection: { id: dashboard.collection_id || "root", name: "" }, // parent collection info
+        model: "dashboard",
+      }}
       onMove={async (destination) => {
         await setDashboardCollection({ id: dashboard.id }, destination, {
           notify: {
@@ -55,7 +54,6 @@ function DashboardMoveModal({
         });
         onClose();
       }}
-      recentAndSearchFilter={recentsAndSearchFilter}
     />
   );
 }

@@ -44,7 +44,7 @@ const getDefaultPluginTenants = () => ({
   }>,
   TenantCollectionItemList: (_props: CollectionItemListProps) =>
     null as React.ReactElement | null,
-  TenantSpecificCollectionsItemList: (_props: CollectionItemListProps) =>
+  TenantSpecificCollectionsItemList: (_props: { pathIndex: number }) =>
     null as React.ReactElement | null,
   TenantCollectionList: PluginPlaceholder,
   TenantUsersList: PluginPlaceholder,
@@ -56,7 +56,10 @@ const getDefaultPluginTenants = () => ({
   EditUserStrategyModal: PluginPlaceholder,
   getNewUserModalTitle: (_isExternal: boolean) => null as string | null,
   getFormGroupsTitle: (_isExternal: boolean) => null as string | null,
-  SHARED_TENANT_NAMESPACE: null as CollectionNamespace,
+  // cannot be null, because that refers to the default namespace
+  SHARED_TENANT_NAMESPACE: 'none' as CollectionNamespace,
+  // cannot be null, because that refers to the default namespace
+  TENANT_SPECIFIC_NAMESPACE: 'none' as CollectionNamespace,
   isTenantNamespace: (_namespace?: CollectionNamespace) => false,
   isTenantCollectionId: (_id: CollectionId) => false,
   getNamespaceForTenantId: (_id: CollectionId) => null as CollectionNamespace,
@@ -110,10 +113,10 @@ export const PLUGIN_TENANTS: {
     sharedTenantCollections: Collection[] | undefined;
   }>;
   TenantCollectionItemList: (
-    props: CollectionItemListProps,
+    props: { pathIndex: number },
   ) => React.ReactElement | null;
   TenantSpecificCollectionsItemList: (
-    props: CollectionItemListProps,
+    props: { pathIndex: number },
   ) => React.ReactElement | null;
   TenantCollectionList: React.ComponentType;
   TenantUsersList: React.ComponentType;
@@ -127,6 +130,7 @@ export const PLUGIN_TENANTS: {
   getNewUserModalTitle: (isExternal: boolean) => string | null;
   getFormGroupsTitle: (isExternal: boolean) => string | null;
   SHARED_TENANT_NAMESPACE: CollectionNamespace;
+  TENANT_SPECIFIC_NAMESPACE: CollectionNamespace;
   isTenantNamespace: (namespace?: CollectionNamespace) => boolean;
   isTenantCollectionId: (id: CollectionId) => boolean;
   getNamespaceForTenantId: (id: CollectionId) => CollectionNamespace;

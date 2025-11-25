@@ -1,7 +1,4 @@
-import {
-  type EntityPickerModalOptions,
-  defaultOptions,
-} from "metabase/common/components/EntityPicker";
+
 import type { CollectionPickerOptions } from "metabase/common/components/Pickers/CollectionPicker";
 import type { DashboardPickerOptions } from "metabase/common/components/Pickers/DashboardPicker";
 import type { QuestionPickerOptions } from "metabase/common/components/Pickers/QuestionPicker";
@@ -22,8 +19,8 @@ export type DocumentLinkItemModel = (typeof DOCUMENT_LINK_MODELS)[number];
 
 export const RECENTS_CONTEXT: RecentContexts[] = ["selections"];
 
-export const ENTITY_PICKER_OPTIONS: EntityPickerModalOptions = {
-  ...defaultOptions,
+export const ENTITY_PICKER_OPTIONS = {
+  // ...defaultOptions,
   hasConfirmButtons: false,
   hasRecents: true,
 };

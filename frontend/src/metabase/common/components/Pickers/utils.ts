@@ -12,7 +12,7 @@ import type {
   ListCollectionItemsRequest,
 } from "metabase-types/api";
 
-import type { PickerState } from "../EntityPicker";
+import type { OmniPickerCollectionItem, OmniPickerItem, PickerState } from "../EntityPicker";
 
 import type {
   CollectionPickerItem,
@@ -198,7 +198,7 @@ const resolveEntityId = (
   }
 };
 
-export const isNamespaceRoot = (item: CollectionPickerItem): boolean => {
+export const isNamespaceRoot = (item: OmniPickerItem): boolean => {
   return PLUGIN_TENANTS.isTenantCollectionId(item.id);
 };
 
@@ -246,7 +246,7 @@ export const canCollectionCardBeUsed = (
  * Used to prevent circular references when moving or editing collections.
  */
 export function isItemInCollectionOrItsDescendants(
-  item: Pick<CollectionPickerItem, "id" | "effective_location" | "location">,
+  item: Pick<OmniPickerCollectionItem, "id" | "effective_location" | "location">,
   collectionId: CollectionId | undefined,
 ): boolean {
   if (collectionId === undefined) {

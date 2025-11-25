@@ -60,11 +60,15 @@ import {
 } from "./utils/utils";
 
 const SHARED_TENANT_NAMESPACE: CollectionNamespace = "shared-tenant-collection";
+const TENANT_SPECIFIC_NAMESPACE: CollectionNamespace = "tenant-specific";
+
+const TENANT_NAMESPACES: CollectionNamespace[] = [
+  SHARED_TENANT_NAMESPACE,
+  TENANT_SPECIFIC_NAMESPACE,
+];
 
 const isTenantNamespace = (namespace?: CollectionNamespace): boolean => {
-  return (
-    namespace === SHARED_TENANT_NAMESPACE || namespace === "tenant-specific"
-  );
+  return !!(namespace && TENANT_NAMESPACES.includes(namespace));
 };
 
 const isTenantCollectionId = (id: CollectionId): boolean => {
@@ -266,6 +270,7 @@ export function initializePlugin() {
 
     // Category 2: Collection namespace utilities
     PLUGIN_TENANTS.SHARED_TENANT_NAMESPACE = SHARED_TENANT_NAMESPACE;
+    PLUGIN_TENANTS.TENANT_SPECIFIC_NAMESPACE = TENANT_SPECIFIC_NAMESPACE;
     PLUGIN_TENANTS.isTenantNamespace = isTenantNamespace;
     PLUGIN_TENANTS.isTenantCollectionId = isTenantCollectionId;
     PLUGIN_TENANTS.getNamespaceForTenantId = getNamespaceForTenantId;

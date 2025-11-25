@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { t } from "ttag";
 
-import { EntityPickerModal } from "metabase/common/components/EntityPicker/components/EntityPickerModal/EntityPickerModal";
+import { EntityPickerModal } from "metabase/common/components/EntityPicker";
 import {
   TablePicker,
   type TablePickerItem,

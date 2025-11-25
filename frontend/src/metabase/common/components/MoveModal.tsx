@@ -8,47 +8,29 @@ import type {
   OnMoveWithOneItem,
 } from "metabase/collections/types";
 import {
-  type EntityType,
   canPlaceEntityInCollection,
   canPlaceEntityInCollectionOrDescendants,
   isItemCollection,
 } from "metabase/collections/utils";
 import {
   type CollectionPickerItem,
-  CollectionPickerModal,
   type CollectionPickerModel,
-  type CollectionPickerValueItem,
   getCollectionType,
 } from "metabase/common/components/Pickers/CollectionPicker";
 import { isItemInCollectionOrItsDescendants } from "metabase/common/components/Pickers/utils";
-import { PLUGIN_TENANTS } from "metabase/plugins";
 import type {
   CollectionId,
   CollectionItem,
-  CollectionNamespace,
-  RecentItem,
-  SearchResult,
 } from "metabase-types/api";
+
+import { EntityPickerModal, type OmniPickerCollectionItem, type OmniPickerItem, isInDbTree } from "./EntityPicker";
+import { getValidNamespaces } from "./EntityPicker/utils";
 
 interface BaseMoveModalProps {
   title: string;
   onClose: () => void;
-  initialCollectionId: CollectionId;
-  movingCollectionId?: CollectionId;
-  entityType?: EntityType;
-  recentAndSearchFilter?: (item: CollectionPickerItem) => boolean;
-  /**
-   * When set to "collection", allows saving to namespace root collections
-   * (like tenant root). When null/undefined, namespace roots are disabled.
-   */
-  savingModel?: "collection" | null;
-  /**
-   * The namespace of the collection being moved. Used to restrict which
-   * collections are shown in the picker:
-   * - If "shared-tenant-collection", only tenant collections are shown
-   * - Otherwise, tenant collections are hidden from the picker
-   */
-  movingCollectionNamespace?: CollectionNamespace;
+  movingItem: OmniPickerCollectionItem;
+  isDisabledItem?: (item: OmniPickerCollectionItem) => boolean;
 }
 
 type MoveModalProps =
@@ -61,82 +43,61 @@ type MoveModalProps =
       onMove: OnMoveWithOneItem<MoveCollectionDestination>;
     });
 
-const makeRecentFilter = (
-  disableFns: (((item: CollectionPickerItem) => boolean) | undefined)[],
-) => {
-  return (recentItems: RecentItem[]) =>
-    recentItems.filter((result) =>
-      disableFns
-        .map((disableFn) => !disableFn?.(result as CollectionPickerItem))
-        .every((val) => val === true),
-    );
-};
-
-const makeSearchResultFilter = (
-  disableFns: (((item: CollectionPickerItem) => boolean) | undefined)[],
-) => {
-  return (searchResults: SearchResult[]) =>
-    searchResults.filter((result) =>
-      disableFns
-        .map((disableFn) => !disableFn?.(result as CollectionPickerItem))
-        .every((val) => val === true),
-    );
-};
-
 export const MoveModal = ({
   title,
   onClose,
   onMove,
-  initialCollectionId,
-  movingCollectionId,
-  entityType,
+  movingItem,
   canMoveToDashboard,
-  recentAndSearchFilter,
-  savingModel,
-  movingCollectionNamespace,
+  isDisabledItem,
 }: MoveModalProps) => {
-  const isMovingTenantCollection = PLUGIN_TENANTS.isTenantNamespace(
-    movingCollectionNamespace,
-  );
-  const shouldDisableItem = (item: CollectionPickerItem): boolean => {
-    if (isItemInCollectionOrItsDescendants(item, movingCollectionId)) {
-      return true;
+  const shouldDisableItem = useCallback((item: OmniPickerItem): boolean => {
+    if (!movingItem) {
+      return false;
     }
 
-    if (entityType && item.model === "collection") {
+    if(movingItem.model === "collection" ) {
+      // can't move a collection into itself or its descendants
+      if (isItemInCollectionOrItsDescendants(item, movingItem.id)) {
+        return true;
+      }
+    }
+
+    if (item.model === "collection") {
       return !canPlaceEntityInCollectionOrDescendants(
-        entityType,
+        movingItem.model,
         getCollectionType(item),
       );
     }
 
+    if (!isInDbTree(item) && !isInDbTree(movingItem) && item.namespace && movingItem.namespace) {
+      // collections cannot move between namespaces
+      return item.namespace !== movingItem.namespace;
+    }
+
+    if (isDisabledItem) {
+      return isDisabledItem(item as OmniPickerCollectionItem);
+    }
+
     return false;
-  };
-
-  const searchResultFilter = makeSearchResultFilter([
-    shouldDisableItem,
-    recentAndSearchFilter,
-  ]);
-
-  const recentFilter = makeRecentFilter([
-    (item) => {
-      return Boolean(!item.can_write || shouldDisableItem?.(item));
-    },
-    recentAndSearchFilter,
-  ]);
+  }, [movingItem]);
 
   const handleMove = useCallback(
-    (destination: CollectionPickerValueItem) => {
+    (destination: OmniPickerItem) => {
       // GROSS:
       // - CollectionPicker's `onChange` prop isn't generic to its `models` prop, so
       //   `onChange`'s destination arg isn't narrowed based on the `models` passed in. This
-      //   requires we do additional type gauarding / unneeded error handling below.
+      //   requires we do additional type guarding / unneeded error handling below.
       // - To keep this same issue from bubbling up to consumers of MoveModal, we need
       //   do some extra type casting so it has an external API where `canMoveToDashboard`
       //   narrows the `destination` arg for its `onMove` prop.
       // - Making CollectionPicker properly generic is hard due to some internal typing
       //   being used by components other than the CollectionPicker. One type
       //   cast here avoids a large headache-inducing refactor there.
+
+      if (destination.model !== "collection" && destination.model !== "dashboard") {
+        throw new Error("MoveModal can only move to collections or dashboards");
+      }
 
       if (!canMoveToDashboard) {
         if (destination.model === "dashboard") {
@@ -156,40 +117,31 @@ export const MoveModal = ({
     [onMove, canMoveToDashboard],
   );
 
-  const models: CollectionPickerModel[] = canMoveToDashboard
+  const models: ("dashboard" | "collection")[] = canMoveToDashboard
     ? ["collection", "dashboard"]
     : ["collection"];
 
-  const restrictToNamespace: string | undefined = movingCollectionId
-    ? isMovingTenantCollection && PLUGIN_TENANTS.SHARED_TENANT_NAMESPACE
-      ? PLUGIN_TENANTS.SHARED_TENANT_NAMESPACE
-      : "default"
-    : undefined;
-
   return (
-    <CollectionPickerModal
+    <EntityPickerModal
       title={title}
       value={{
-        id: initialCollectionId,
+        id: movingItem?.collection?.id || "root", // start with the current parent
         model: "collection",
       }}
       onChange={handleMove}
       models={models}
+      namespaces={getValidNamespaces(movingItem)}
       options={{
-        showSearch: !isMovingTenantCollection,
-        allowCreateNew: true,
+        hasSearch: true,
+        hasRecents: true,
+        hasLibrary: true,
+        hasRootCollection: true,
         hasConfirmButtons: true,
-        showRootCollection: !isMovingTenantCollection,
-        showPersonalCollections: !isMovingTenantCollection,
+        canCreateCollections: true,
+        hasPersonalCollection: true,
         confirmButtonText: t`Move`,
-        savingModel,
-        hasRecents: !isMovingTenantCollection,
-        restrictToNamespace,
       }}
-      shouldDisableItem={shouldDisableItem}
-      entityType={entityType}
-      searchResultFilter={searchResultFilter}
-      recentFilter={recentFilter}
+      isDisabledItem={shouldDisableItem}
       onClose={onClose}
     />
   );
@@ -208,7 +160,6 @@ export const BulkMoveModal = ({
   onMove,
   selectedItems,
   initialCollectionId,
-  recentAndSearchFilter,
 }: BulkMoveModalProps) => {
   const movingCollectionIds = selectedItems
     .filter((item: CollectionItem) => isItemCollection(item))
@@ -244,15 +195,6 @@ export const BulkMoveModal = ({
     return false;
   };
 
-  const searchResultFilter = makeSearchResultFilter([
-    shouldDisableItem,
-    recentAndSearchFilter,
-  ]);
-  const recentFilter = makeRecentFilter([
-    shouldDisableItem,
-    recentAndSearchFilter,
-  ]);
-
   const title =
     selectedItems.length > 1
       ? t`Move ${selectedItems.length} items?`
@@ -266,53 +208,53 @@ export const BulkMoveModal = ({
     ? ["collection", "dashboard"]
     : ["collection"];
 
-  const canSelectItem = useCallback(
+  const shouldHideItem = useCallback(
     (item: CollectionPickerItem) => {
       if (item.model === "collection") {
-        return selectedItems.every((selectedItem) =>
+        return !selectedItems.every((selectedItem) =>
           canPlaceEntityInCollection(
             selectedItem.model,
             getCollectionType(item),
           ),
         );
       }
-      return true;
+      return false;
     },
     [selectedItems],
   );
 
   const handleMove = useCallback(
-    async (destination: CollectionPickerValueItem) => {
+    async (destination: OmniPickerItem) => {
       return onMove({
         id: destination.id,
         model: destination.model,
-      });
+      } as MoveDestination);
     },
     [onMove],
   );
 
   return (
-    <CollectionPickerModal
+    <EntityPickerModal
       title={title}
       value={{
         id: initialCollectionId,
         model: "collection",
       }}
       onChange={handleMove}
+      models={models}
+      namespaces={getValidNamespaces(selectedItems[0])}
       options={{
-        showSearch: true,
-        allowCreateNew: true,
+        hasSearch: true,
+        hasRecents: true,
+        hasRootCollection: true,
         hasConfirmButtons: true,
-        showRootCollection: true,
-        showPersonalCollections: true,
+        hasPersonalCollection: true,
+        canCreateCollections: true,
         confirmButtonText: t`Move`,
       }}
-      shouldDisableItem={shouldDisableItem}
-      canSelectItem={canSelectItem}
-      searchResultFilter={searchResultFilter}
-      recentFilter={recentFilter}
+      isDisabledItem={shouldDisableItem}
+      isHiddenItem={shouldHideItem}
       onClose={onClose}
-      models={models}
     />
   );
 };
