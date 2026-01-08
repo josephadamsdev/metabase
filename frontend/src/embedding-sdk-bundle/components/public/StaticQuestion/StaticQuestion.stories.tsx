@@ -1,4 +1,4 @@
-import type { StoryFn } from "@storybook/react";
+import type { Meta, StoryFn } from "@storybook/react";
 import type { ComponentProps } from "react";
 
 import { CommonSdkStoryWrapper } from "embedding-sdk-bundle/test/CommonSdkStoryWrapper";
@@ -24,7 +24,7 @@ export default {
   argTypes: {
     questionId: questionIdArgType,
   },
-};
+} satisfies Meta<typeof StaticQuestion>;
 
 const Template: StoryFn<StaticQuestionComponentProps> = (args) => {
   return (
