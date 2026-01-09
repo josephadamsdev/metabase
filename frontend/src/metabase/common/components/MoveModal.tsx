@@ -162,8 +162,8 @@ export const BulkMoveModal = ({
   initialCollectionId,
 }: BulkMoveModalProps) => {
   const movingCollectionIds = selectedItems
-    .filter((item: CollectionItem) => isItemCollection(item))
-    .map((item: CollectionItem) => String(item.id));
+    .filter((item: OmniPickerCollectionItem) => isItemCollection(item))
+    .map((item: OmniPickerCollectionItem) => String(item.id));
 
   const shouldDisableItem = (item: CollectionPickerItem): boolean => {
     if (movingCollectionIds.length > 0) {
@@ -209,7 +209,7 @@ export const BulkMoveModal = ({
     : ["collection"];
 
   const shouldHideItem = useCallback(
-    (item: CollectionPickerItem) => {
+    (item: OmniPickerItem) => {
       if (item.model === "collection") {
         return !selectedItems.every((selectedItem) =>
           canPlaceEntityInCollection(

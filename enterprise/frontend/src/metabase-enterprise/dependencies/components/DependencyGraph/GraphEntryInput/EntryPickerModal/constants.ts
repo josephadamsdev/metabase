@@ -1,7 +1,4 @@
-import {
-  // type EntityPickerModalOptions,
-  // defaultOptions,
-} from "metabase/common/components/EntityPicker";
+import { EntityPickerProps } from "metabase/common/components/EntityPicker";
 import type { DashboardPickerOptions } from "metabase/common/components/Pickers/DashboardPicker";
 import type { QuestionPickerOptions } from "metabase/common/components/Pickers/QuestionPicker";
 import type { RecentContexts } from "metabase-types/api";
@@ -23,3 +20,12 @@ export const DASHBOARD_PICKER_OPTIONS: DashboardPickerOptions = {
   showRootCollection: true,
   showPersonalCollections: true,
 };
+
+export const ENTRY_PICKER_MODELS: EntityPickerProps["models"] = [
+  "table",
+  "card",
+  "dataset",
+  "metric",
+  "dashboard",
+  "transform",
+];

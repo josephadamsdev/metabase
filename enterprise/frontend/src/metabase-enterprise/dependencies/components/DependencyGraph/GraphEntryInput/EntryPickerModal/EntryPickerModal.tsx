@@ -26,15 +26,11 @@ import {
 } from "metabase-types/api";
 
 import {
-  DASHBOARD_PICKER_OPTIONS,
   ENTITY_PICKER_OPTIONS,
-  QUESTION_PICKER_OPTIONS,
   RECENTS_CONTEXT,
 } from "./constants";
 import type {
   EntryPickerItem,
-  EntryPickerItemId,
-  EntryPickerItemModel,
 } from "./types";
 import {
   getDashboardPickerItem,
@@ -54,7 +50,7 @@ type EntryPickerModalProps = {
   onChange: (value: DependencyEntry) => void;
   onClose: () => void;
 };
-
+import { ENTRY_PICKER_MODELS } from "./constants";
 export function EntryPickerModal({
   value,
   onChange,
@@ -77,139 +73,6 @@ export function EntryPickerModal({
     return value != null ? getEntryPickerItem(value) : undefined;
   }, [value]);
 
-  // const tabs = useMemo(() => {
-  //   const computedTabs: EntityPickerTab<
-  //     EntryPickerItemId,
-  //     EntryPickerItemModel,
-  //     EntryPickerItem
-  //   >[] = [];
-
-  //   computedTabs.push({
-  //     id: "tables-tab",
-  //     displayName: t`Tables`,
-  //     models: ["table"],
-  //     folderModels: ["database", "schema"],
-  //     icon: "table",
-  //     render: ({ onItemSelect }) => (
-  //       <TablePicker
-  //         value={value ? getTablePickerValue(value) : undefined}
-  //         path={tablesPath}
-  //         onItemSelect={onItemSelect}
-  //         onPathChange={setTablesPath}
-  //       />
-  //     ),
-  //   });
-
-  //   if (hasAvailableModels(searchResponse, ["transform"])) {
-  //     computedTabs.push({
-  //       id: "transforms-tab",
-  //       displayName: t`Transforms`,
-  //       models: ["transform"],
-  //       folderModels: [],
-  //       icon: "transform",
-  //       render: ({ onItemSelect }) => (
-  //         <PLUGIN_TRANSFORMS.TransformPicker
-  //           value={value ? getTransformPickerItem(value) : undefined}
-  //           onItemSelect={onItemSelect}
-  //         />
-  //       ),
-  //     });
-  //   }
-
-  //   if (hasAvailableModels(searchResponse, ["card"])) {
-  //     computedTabs.push({
-  //       id: "questions-tab",
-  //       displayName: t`Questions`,
-  //       models: ["card"],
-  //       folderModels: ["collection", "dashboard"],
-  //       icon: "table2",
-  //       render: ({ onItemSelect }) => (
-  //         <QuestionPicker
-  //           initialValue={value ? getQuestionPickerItem(value) : undefined}
-  //           models={["card", "dashboard"]}
-  //           options={QUESTION_PICKER_OPTIONS}
-  //           path={questionsPath}
-  //           onInit={selectOnlyCards(onItemSelect)}
-  //           onItemSelect={selectOnlyCards(onItemSelect)}
-  //           onPathChange={setQuestionsPath}
-  //         />
-  //       ),
-  //     });
-  //   }
-
-  //   if (hasAvailableModels(searchResponse, ["dataset"])) {
-  //     computedTabs.push({
-  //       id: "models-tab",
-  //       displayName: t`Models`,
-  //       models: ["dataset"],
-  //       folderModels: ["collection"],
-  //       icon: "model",
-  //       render: ({ onItemSelect }) => (
-  //         <QuestionPicker
-  //           initialValue={value ? getModelPickerItem(value) : undefined}
-  //           models={["dataset"]}
-  //           options={QUESTION_PICKER_OPTIONS}
-  //           path={modelsPath}
-  //           onInit={onItemSelect}
-  //           onItemSelect={onItemSelect}
-  //           onPathChange={setModelsPath}
-  //         />
-  //       ),
-  //     });
-  //   }
-
-  //   if (hasAvailableModels(searchResponse, ["metric"])) {
-  //     computedTabs.push({
-  //       id: "metrics-tab",
-  //       displayName: t`Metrics`,
-  //       models: ["metric"],
-  //       folderModels: ["collection"],
-  //       icon: "metric",
-  //       render: ({ onItemSelect }) => (
-  //         <QuestionPicker
-  //           initialValue={value ? getMetricPickerItem(value) : undefined}
-  //           models={["metric"]}
-  //           options={DASHBOARD_PICKER_OPTIONS}
-  //           path={metricsPath}
-  //           onInit={onItemSelect}
-  //           onItemSelect={onItemSelect}
-  //           onPathChange={setMetricsPath}
-  //         />
-  //       ),
-  //     });
-  //   }
-
-  //   if (hasAvailableModels(searchResponse, ["dashboard"])) {
-  //     computedTabs.push({
-  //       id: "dashboards-tab",
-  //       displayName: t`Dashboards`,
-  //       models: ["dashboard"],
-  //       folderModels: ["collection"],
-  //       icon: "dashboard",
-  //       render: ({ onItemSelect }) => (
-  //         <DashboardPicker
-  //           initialValue={value ? getDashboardPickerItem(value) : undefined}
-  //           models={["dashboard"]}
-  //           options={QUESTION_PICKER_OPTIONS}
-  //           path={dashboardsPath}
-  //           onItemSelect={onItemSelect}
-  //           onPathChange={setDashboardsPath}
-  //         />
-  //       ),
-  //     });
-  //   }
-
-  //   return computedTabs;
-  // }, [
-  //   value,
-  //   searchResponse,
-  //   tablesPath,
-  //   questionsPath,
-  //   modelsPath,
-  //   metricsPath,
-  //   dashboardsPath,
-  // ]);
-
   const handleItemSelect = (item: EntryPickerItem) => {
     const value = getEntryPickerValue(item);
     if (value != null) {
@@ -224,15 +87,11 @@ export function EntryPickerModal({
   return (
     <EntityPickerModal
       title={t`Pick an item to see its dependencies`}
-      // tabs={tabs}
-      initialValue={selectedItem}
-      selectedItem={selectedItem ?? null}
+      models={ENTRY_PICKER_MODELS}
+      value={selectedItem}
       options={ENTITY_PICKER_OPTIONS}
       recentsContext={RECENTS_CONTEXT}
-      isLoadingTabs={isSearchLoading}
-      canSelectItem
-      defaultToRecentTab={false}
-      onItemSelect={handleItemSelect}
+      onChange={handleItemSelect}
       onClose={onClose}
     />
   );

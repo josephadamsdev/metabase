@@ -14,7 +14,7 @@ import type {
 import { Box, Divider, Text } from "metabase/ui";
 import type { SearchResult } from "metabase-types/api";
 
-import { LinkedEntityPickerModalWithConfirm } from "./LinkedEntityPickerModal";
+import { LinkedEntityPickerModal } from "./LinkedEntityPickerModal";
 import type { DocumentLinkedEntityPickerItemValue } from "./LinkedEntityPickerModal/types";
 import { getBrowseAllItemIndex } from "./suggestionUtils";
 
@@ -121,8 +121,8 @@ export function EntitySearchSection({
           )}
 
           {modal === "question-picker" && viewMode === "linkTo" && (
-            <LinkedEntityPickerModalWithConfirm
-              onConfirm={onModalSelect}
+            <LinkedEntityPickerModal
+              onChange={onModalSelect}
               onClose={onModalClose}
             />
           )}

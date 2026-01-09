@@ -6,6 +6,7 @@ import type { RecentItem } from "metabase-types/api";
 // import type { EntityPickerTab } from "../../../EntityPicker";
 import {
   EntityPickerModal,
+  OmniPickerItem,
   // defaultOptions as defaultEntityPickerOptions,
 } from "../../../EntityPicker";
 import { useLogRecentItem } from "../../../EntityPicker/hooks/use-log-recent-item";
@@ -32,7 +33,7 @@ interface QuestionPickerModalProps {
   models?: QuestionPickerModel[];
   recentFilter?: (items: RecentItem[]) => RecentItem[];
   shouldDisableItem?: (
-    item: QuestionPickerItem,
+    item: OmniPickerItem,
     models?: QuestionPickerModel[],
   ) => boolean;
 }
@@ -64,9 +65,7 @@ export const QuestionPickerModal = ({
   shouldDisableItem,
 }: QuestionPickerModalProps) => {
   options = { ...defaultOptions, ...options };
-  const [selectedItem, setSelectedItem] = useState<QuestionPickerItem | null>(
-    null,
-  );
+
   const { tryLogRecentItem } = useLogRecentItem();
 
   const handleOnChange = useCallback(
@@ -79,114 +78,30 @@ export const QuestionPickerModal = ({
 
   const handleItemSelect = useCallback(
     (item: QuestionPickerItem) => {
-      if (options.hasConfirmButtons) {
-        setSelectedItem(item);
-      } else if (canSelectItem(item)) {
+      if (canSelectItem(item)) {
         handleOnChange(item);
       }
     },
     [handleOnChange, options],
   );
 
-  const handleConfirm = () => {
-    if (selectedItem && canSelectItem(selectedItem)) {
-      handleOnChange(selectedItem);
-    }
-  };
-
-  const [modelsPath, setModelsPath] = useState<QuestionPickerStatePath>();
-  const [metricsPath, setMetricsPath] = useState<QuestionPickerStatePath>();
-  const [questionsPath, setQuestionsPath] = useState<QuestionPickerStatePath>();
-
-  // const tabs: EntityPickerTab<
-  //   QuestionPickerItem["id"],
-  //   QuestionPickerItem["model"],
-  //   QuestionPickerItem
-  // >[] = [
-  //   {
-  //     id: "questions-tab",
-  //     displayName: t`Questions`,
-  //     models: ["card" as const],
-  //     folderModels: ["collection" as const],
-  //     icon: "folder",
-  //     render: ({ onItemSelect }) => (
-  //       <QuestionPicker
-  //         initialValue={value}
-  //         models={["card", "dashboard"]}
-  //         options={{ ...options, showLibrary: false }}
-  //         path={questionsPath}
-  //         onInit={onItemSelect}
-  //         onItemSelect={onItemSelect}
-  //         onPathChange={setQuestionsPath}
-  //         shouldDisableItem={shouldDisableItem}
-  //       />
-  //     ),
-  //   },
-  //   {
-  //     id: "models-tab",
-  //     displayName: t`Models`,
-  //     models: ["dataset" as const],
-  //     folderModels: ["collection" as const],
-  //     icon: "model",
-  //     render: ({ onItemSelect }) => (
-  //       <QuestionPicker
-  //         initialValue={value}
-  //         models={["dataset"]}
-  //         options={options}
-  //         path={modelsPath}
-  //         onInit={onItemSelect}
-  //         onItemSelect={onItemSelect}
-  //         onPathChange={setModelsPath}
-  //         shouldDisableItem={shouldDisableItem}
-  //       />
-  //     ),
-  //   },
-  //   {
-  //     id: "metrics-tab",
-  //     displayName: t`Metrics`,
-  //     models: ["metric" as const],
-  //     folderModels: ["collection" as const],
-  //     icon: "metric",
-  //     render: ({ onItemSelect }) => (
-  //       <QuestionPicker
-  //         initialValue={value}
-  //         models={["metric"]}
-  //         options={options}
-  //         path={metricsPath}
-  //         onInit={onItemSelect}
-  //         onItemSelect={onItemSelect}
-  //         onPathChange={setMetricsPath}
-  //         shouldDisableItem={shouldDisableItem}
-  //       />
-  //     ),
-  //   },
-  // ];
-
-  const filteredTabs = tabs.filter((tab) =>
-    tab.models.every((m) => models.includes(m as QuestionPickerModel)),
-  );
-
   return (
     <EntityPickerModal
       title={title}
       onChange={handleItemSelect}
-      canSelectItem={canSelectItem(selectedItem)}
-      onConfirm={handleConfirm}
+      value={value}
       onClose={onClose}
-      selectedItem={selectedItem}
-      initialValue={value}
-      tabs={filteredTabs}
+      models={models}
       options={options}
       searchParams={
         options.showRootCollection === false
-          ? { filter_items_in_personal_collection: "only" }
-          : options.showPersonalCollections === false
+        ? { filter_items_in_personal_collection: "only" }
+        : options.showPersonalCollections === false
             ? { filter_items_in_personal_collection: "exclude" }
             : undefined
-      }
-      searchResultFilter={(results) => results}
-      actionButtons={[]}
-      recentFilter={recentFilter}
+          }
+      isSelectableItem={canSelectItem}
+      isDisabledItem={shouldDisableItem}
     />
   );
 };

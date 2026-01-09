@@ -30,8 +30,8 @@ export const HomePage = (): JSX.Element => {
         <EntityPickerModal
           models={[
             "collection", "table", "dashboard", "card", "dataset", "metric", "document",
-            //  "snippet",
-            // "transform"
+             "snippet",
+            "transform",
           ]}
           onClose={close}
           // initialValue={{

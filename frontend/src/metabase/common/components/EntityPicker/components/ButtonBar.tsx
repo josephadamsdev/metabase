@@ -27,6 +27,7 @@ export const ButtonBar = ({
   const { path, isSelectableItem } = useOmniPickerContext();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const selectedItem = path[path.length - 1];
 
   const canConfirm = useMemo(() => {
     const selectedItem = path[path.length - 1];
@@ -54,6 +55,10 @@ export const ButtonBar = ({
       document.removeEventListener("keydown", handleKeyPress);
     };
   }, [handleConfirm, canConfirm]);
+
+  const confirmText = typeof confirmButtonText === "function"
+    ? confirmButtonText(selectedItem)
+    : confirmButtonText ?? t`Select`;
 
   return (
     <Flex
@@ -94,7 +99,7 @@ export const ButtonBar = ({
           disabled={!canConfirm || loading}
           data-testid="entity-picker-select-button"
         >
-          {confirmButtonText ?? t`Select`}
+          {confirmText}
         </Button>
       </Flex>
     </Flex>

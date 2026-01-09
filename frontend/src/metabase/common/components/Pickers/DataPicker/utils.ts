@@ -22,6 +22,7 @@ import type {
   ModelItem,
   QuestionItem,
 } from "./types";
+import { OmniPickerItem } from "../../EntityPicker";
 
 export const getDataPickerValue = (
   query: Lib.Query,
@@ -88,7 +89,7 @@ export const isTableItem = (
 };
 
 export const isValueItem = (
-  item: DataPickerItem,
+  item: OmniPickerItem,
 ): item is DataPickerValueItem => {
   return ["table", "card", "dataset", "metric"].includes(item.model);
 };

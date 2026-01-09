@@ -26,7 +26,7 @@ export type EntityPickerOptions = {
   hasConfirmButtons?: boolean;
   canCreateCollections?: boolean;
   actionButtons?: React.ReactNode[] | React.ReactNode;
-  confirmButtonText?: React.ReactNode;
+  confirmButtonText?: React.ReactNode | ((i: OmniPickerItem) => React.ReactNode);
   cancelButtonText?: React.ReactNode;
 };
 

@@ -55,6 +55,7 @@ const useApiSearch = ({
     collection: searchCollection,
     models: searchModels,
     limit: 50,
+    calculate_available_models: true,
     ...(searchParams || {}),
   }), [searchQuery, searchCollection, searchModels]);
 
@@ -77,6 +78,7 @@ export const SearchResultsItemList = () => {
     models,
     searchQuery,
     searchScope,
+    searchParams,
   });
 
   const filteredResults = useMemo(() => results?.data?.map(makeIntoPickerItem)

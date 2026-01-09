@@ -63,7 +63,7 @@ const recentItemFilter = (
 };
 
 /**
- * A picker that only picks collections
+ * A picker that only picks collections or dashboards
  */
 export const CollectionPickerModal = ({
   title = t`Choose a collection`,
@@ -75,6 +75,7 @@ export const CollectionPickerModal = ({
 }: Omit<EntityPickerModalProps,"models"> & {
   entityType?: EntityType;
 }) => {
+  console.log('options', props.options);
   const shouldDisableItem = useMemo(() => {
     const entityTypeCheck = entityType
       ? (item: OmniPickerItem) => {
@@ -97,40 +98,44 @@ export const CollectionPickerModal = ({
     return isDisabledItemProp || entityTypeCheck;
   }, [isDisabledItemProp, entityType]);
 
+  // dashboards act as collections for cards
+  const models: EntityPickerModalProps["models"] = entityType === "card"
+    ? ["dashboard", "collection"]
+    : ["collection"];
 
-  // // canSelectItem determines if the Confirm button should be enabled
-  // // Namespace roots can be navigated into but not selected as final destinations
-  // const canSelectItem = useCallback(
-  //   (
-  //     item: OmniPickerItem,
-  //   ): boolean => {
-  //     if (!baseCanSelectItem(item)) {
-  //       return false;
-  //     }
+  // canSelectItem determines if the Confirm button should be enabled
+  // Namespace roots can be navigated into but not selected as final destinations
+  const canSelectItem = useCallback(
+    (
+      item: OmniPickerItem,
+    ): boolean => {
+      if (!baseCanSelectItem(item)) {
+        return false;
+      }
 
-  //     if (isSelectableItemProp && !isSelectableItemProp(item)) {
-  //       return false;
-  //     }
+      if (isSelectableItemProp && !isSelectableItemProp(item)) {
+        return false;
+      }
 
-  //     if (entityType && item.model === "collection") {
-  //       const collectionType = getCollectionType(item);
-  //       if (!canPlaceEntityInCollection(entityType, collectionType)) {
-  //         return false;
-  //       }
-  //     }
+      if (entityType && item.model === "collection") {
+        const collectionType = getCollectionType(item);
+        if (!canPlaceEntityInCollection(entityType, collectionType)) {
+          return false;
+        }
+      }
 
-  //     // Check if namespace root is disallowed for this entityType
-  //     if (
-  //       options.savingModel !== "collection" &&
-  //       isNamespaceRoot(item as CollectionPickerItem)
-  //     ) {
-  //       return false;
-  //     }
+      // Check if namespace root is disallowed for this entityType
+      if (
+        entityType !== "collection" &&
+        isNamespaceRoot(item)
+      ) {
+        return false;
+      }
 
-  //     return true;
-  //   },
-  //   [_canSelectItem, entityType, options.savingModel],
-  // );
+      return true;
+    },
+    [entityType],
+  );
 
   // const shouldHide = useMemo(() => {
   //   if (isHiddenItemProp) {
@@ -142,30 +147,13 @@ export const CollectionPickerModal = ({
   //   return isNamespaceRoot;
   // }, [isHiddenItemProp]);
 
-  // const canCreateCollectionInSelected =
-  //   selectedItem?.can_write !== false &&
-  //   (selectedItem?.model !== "collection" ||
-  //     canPlaceEntityInCollection("collection", selectedItem.type));
-
-  // // Determine the effective namespace for creating new collections
-  // // Priority: 1) options.namespace (explicit), 2) selectedItem namespace, 3) undefined
-  // const effectiveNamespace = useMemo(() => {
-  //   // If explicitly set in options, use that
-  //   if (options.namespace) {
-  //     return options.namespace;
-  //   }
-
-  //   // Get namespace from the currently selected item
-  //   return getNamespaceForItem(selectedItem);
-  // }, [options.namespace, selectedItem]);
-
   return (
     <EntityPickerModal
       title={title}
       isDisabledItem={shouldDisableItem}
-      // isSelectableItem={canSelectItem}
+      isSelectableItem={canSelectItem}
       {...props}
-      models={["collection"]}
+      models={models}
     />
   );
 };

@@ -191,6 +191,7 @@ export const useRootItems = () => {
     ) {
       collectionItems.push({
         ...personalCollection,
+        namespace: null,
         here: totalPersonalCollectionItems ? ["collection"] : [],
         below: totalPersonalCollectionItems ? validCollectionModels : [],
         model: "collection",
@@ -200,6 +201,7 @@ export const useRootItems = () => {
       if (isAdmin) {
         collectionItems.push({
           ...personalCollectionsRoot,
+          namespace: null,
           here: ["collection"],
           below: validCollectionModels,
           location: "/",
@@ -236,6 +238,7 @@ export const useRootItems = () => {
           id: userTenantCollectionId,
           here: ["collection", "card", "dashboard"],
           can_write: true,
+          namespace: null,
           model: "collection",
           location: "/",
           type: "tenant-specific-root-collection",
