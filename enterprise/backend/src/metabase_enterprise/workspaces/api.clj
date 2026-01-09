@@ -183,7 +183,7 @@
    _query-params]
   (let [workspace        (api/check-404 (t2/select-one :model/Workspace :id id))
         ;; Trigger creation of the Workspace*External entries
-        _                (ws.impl/get-or-calculate-graph workspace)
+        _                (ws.impl/get-or-calculate-graph! workspace)
         order-by         {:order-by [:db_id :global_schema :global_table]}
         outputs          (t2/select [:model/WorkspaceOutput
                                      :db_id :global_schema :global_table :global_table_id
@@ -508,7 +508,7 @@
   [{:keys [ws-id]} :- [:map [:ws-id ms/PositiveInt]]
    _query-params]
   (let [workspace (api/check-404 (t2/select-one :model/Workspace :id ws-id))
-        {:keys [inputs entities dependencies]} (ws.impl/get-or-calculate-graph workspace)
+        {:keys [inputs entities dependencies]} (ws.impl/get-or-calculate-graph! workspace)
         ;; TODO Graph analysis doesn't return this currently, we need to invert the deps graph
         ;;      It could be cheaper to build it as we go.
         inverted (reduce
@@ -551,7 +551,7 @@
   [{:keys [id]} :- [:map [:id ms/PositiveInt]]
    _query-params]
   (let [workspace (api/check-404 (t2/select-one :model/Workspace :id id))
-        graph     (ws.impl/get-or-calculate-graph workspace)]
+        graph     (ws.impl/get-or-calculate-graph! workspace)]
     (ws.validation/find-downstream-problems id graph)))
 
 (def ^:private db+schema+table (juxt :database :schema :name))
