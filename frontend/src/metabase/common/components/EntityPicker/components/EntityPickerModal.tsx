@@ -35,8 +35,8 @@ export const DEFAULT_RECENTS_CONTEXT: RecentContexts[] = [
 const defaultOptions: EntityPickerOptions = {
   hasSearch: true,
   hasRecents: true,
-  hasLibrary: true,
   hasDatabases: false,
+  hasLibrary: true,
   hasRootCollection: true,
   hasPersonalCollection: true,
   hasPersonalCollections: true,

@@ -1,6 +1,6 @@
 import { t } from "ttag";
 
-import { QuestionPickerModal } from "metabase/common/components/Pickers/QuestionPicker/components/QuestionPickerModal";
+import { QuestionPickerModal } from "metabase/common/components/Pickers/QuestionPicker/QuestionPickerModal";
 import type { MenuItem } from "metabase/documents/components/Editor/shared/MenuComponents";
 import {
   CreateNewQuestionFooter,

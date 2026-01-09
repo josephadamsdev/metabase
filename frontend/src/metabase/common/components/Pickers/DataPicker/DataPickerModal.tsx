@@ -1,8 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
-import { c } from "ttag";
 
 import { useSetting } from "metabase/common/hooks";
-import { Button, Checkbox, Icon, Popover } from "metabase/ui";
 import { getQuestionVirtualTableId } from "metabase-lib/v1/metadata/utils/saved-questions";
 import type {
   DatabaseId,
@@ -11,22 +9,15 @@ import type {
   TableId,
 } from "metabase-types/api";
 
-import { EntityPickerModal, EntityPickerOptions, OmniPickerItem } from "../../../EntityPicker";
-import { useLogRecentItem } from "../../../EntityPicker/hooks/use-log-recent-item";
-import type { CollectionPickerItem } from "../../CollectionPicker";
-import {
-  type QuestionPickerModel,
-} from "../../QuestionPicker";
+import { EntityPickerModal, OmniPickerValue, type EntityPickerOptions, type OmniPickerItem } from "../../EntityPicker";
+
 import type {
-  DataPickerItem,
-  DataPickerModalOptions,
   DataPickerValue,
-} from "../types";
+} from "./types";
 import {
   createShouldShowItem,
   isValueItem,
-} from "../utils";
-import { EntityPickerModalOptions } from "metabase/common/components/EntityPicker/components/EntityPickerModal/EntityPickerModal";
+} from "./utils";
 
 interface Props {
   /**
@@ -39,19 +30,15 @@ interface Props {
   onChange: (value: TableId) => void;
   onClose: () => void;
   shouldDisableItem?: (
-    item: DataPickerItem | CollectionPickerItem | RecentItem,
+    item: OmniPickerItem,
   ) => boolean;
   options?: EntityPickerOptions;
 }
 
-type FilterOption = { label: string; value: QuestionPickerModel };
-
-const QUESTION_PICKER_MODELS: QuestionPickerModel[] = [
+const QUESTION_PICKER_MODELS: DataPickerValue["model"][] = [
   "card",
   "dataset",
   "metric",
-  "dashboard",
-  "table",
 ];
 
 const RECENTS_CONTEXT: RecentContexts[] = ["selections"];
@@ -64,16 +51,14 @@ export const DataPickerModal = ({
   onClose,
   shouldDisableItem,
   options: passedOptions,
-  models: passedModels = ["card", "dataset", "metric", "table"],
+  models: passedModels = QUESTION_PICKER_MODELS,
 }: Props) => {
 
   const hasNestedQueriesEnabled = useSetting("enable-nested-queries");
 
-  const models: QuestionPickerModel[] = hasNestedQueriesEnabled
+  const models: DataPickerValue["model"][] = hasNestedQueriesEnabled
     ? passedModels
     : ["table"];
-
-  const { tryLogRecentItem } = useLogRecentItem();
 
   const searchParams = useMemo(() => {
     const tableParams = databaseId ? { table_db_id: databaseId } : undefined;
@@ -95,13 +80,13 @@ export const DataPickerModal = ({
         return;
       }
 
-      const id =
-        item.model === "table" ? item.id : getQuestionVirtualTableId(item.id);
+      const id = item.model === "table"
+        ? item.id
+        : getQuestionVirtualTableId(item.id);
       onChange(id);
-      tryLogRecentItem(item);
       onClose();
     },
-    [onChange, onClose, tryLogRecentItem],
+    [onChange, onClose],
   );
 
   return (

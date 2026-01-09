@@ -5,7 +5,6 @@ import { skipToken, useGetDashboardQuery } from "metabase/api";
 import { getErrorMessage } from "metabase/api/utils";
 import {
   DashboardPickerModal,
-  type DashboardPickerValueItem,
 } from "metabase/common/components/Pickers/DashboardPicker";
 import { Flex, Group, Icon } from "metabase/ui";
 import type { DashboardId } from "metabase-types/api";
@@ -70,15 +69,14 @@ export const DashboardSelector = ({
           value={
             dashboard?.id ? { model: "dashboard", id: dashboard.id } : undefined
           }
-          onChange={(dashboard: DashboardPickerValueItem) => {
+          onChange={(dashboard) => {
             onChange(dashboard.id);
             setIsOpen(false);
           }}
           onClose={() => setIsOpen(false)}
           options={{
-            showPersonalCollections: false,
-            showRootCollection: true,
-            allowCreateNew: false,
+            hasPersonalCollections: false,
+            hasRootCollection: true,
             hasConfirmButtons: false,
           }}
         />

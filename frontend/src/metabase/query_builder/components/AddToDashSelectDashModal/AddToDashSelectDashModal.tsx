@@ -110,9 +110,8 @@ export const AddToDashSelectDashModal = ({
             }
       }
       options={{
-        allowCreateNew: true,
-        showPersonalCollections: true,
-        showRootCollection: !isQuestionInPersonalCollection,
+        hasPersonalCollections: true,
+        hasRootCollection: !isQuestionInPersonalCollection,
       }}
       shouldDisableItem={shouldDisableItem}
       searchFilter={filterWritableDashboards}

@@ -4,15 +4,7 @@ import type {
   DashboardId,
   DatabaseId,
 } from "metabase-types/api";
-
-import type { EntityPickerModalOptions } from "../../EntityPicker";
-import type { QuestionPickerOptions } from "../QuestionPicker";
-import type {
-  DatabaseItem,
-  SchemaItem,
-  TableItem,
-  TablePickerValue,
-} from "../TablePicker/types";
+import { OmniPickerCollectionItem, OmniPickerDatabaseItem, OmniPickerSchemaItem, OmniPickerTableItem } from "../../EntityPicker";
 
 export type CollectionItem = {
   id: Collection["id"];
@@ -20,11 +12,11 @@ export type CollectionItem = {
   model: "collection";
 };
 
-export type QuestionItem = {
+export type QuestionItem = OmniPickerCollectionItem & {
   id: CardId;
   name: string;
-  model: "card";
-  database_id: DatabaseId;
+  model: "card" | "dataset" | "metric";
+  db_id: DatabaseId;
 };
 
 export type DashboardItem = {
@@ -33,41 +25,20 @@ export type DashboardItem = {
   model: "dashboard";
 };
 
-export type ModelItem = {
-  id: CardId;
-  name: string;
-  model: "dataset";
-  database_id: DatabaseId;
-};
-
-export type MetricItem = {
-  id: CardId;
-  name: string;
-  model: "metric";
-  database_id: DatabaseId;
-};
 
 export type DataPickerValue =
-  | TablePickerValue
-  | QuestionItem
-  | ModelItem
-  | MetricItem;
+  | OmniPickerTableItem
+  | QuestionItem;
 
 export type DataPickerFolderItem =
   | CollectionItem
-  | DatabaseItem
-  | SchemaItem
+  | OmniPickerDatabaseItem
+  | OmniPickerSchemaItem
   | DashboardItem;
 
 export type DataPickerValueItem =
-  | TableItem
-  | QuestionItem
-  | ModelItem
-  | MetricItem;
+  | OmniPickerTableItem
+  | QuestionItem;
 
 export type DataPickerItem = DataPickerFolderItem | DataPickerValueItem;
 
-export type DataPickerModalOptions = EntityPickerModalOptions &
-  QuestionPickerOptions & {
-    showDatabases?: boolean;
-  };

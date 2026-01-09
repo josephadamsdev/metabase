@@ -12,18 +12,18 @@ import type { RecentItem, SearchResult } from "metabase-types/api";
 import {
   EntityPickerModal,
   type EntityPickerModalProps,
-  type OmniPickerCollectionItem,
   type OmniPickerItem,
-} from "../../../EntityPicker";
-import { getNamespaceForItem, isNamespaceRoot } from "../../utils";
-import { getCollectionType } from "../types";
+} from "../../EntityPicker";
+import { isNamespaceRoot } from "../utils";
+import { getCollectionType } from "./types";
 
 
 const baseCanSelectItem = (
-  item: OmniPickerCollectionItem,
+  item: OmniPickerItem,
 ): boolean => {
   return (
     !!item &&
+    "can_write" in item &&
     item.can_write !== false &&
     (item.model === "collection" || item.model === "dashboard")
   );

@@ -3,12 +3,12 @@ import { Box, Flex } from "metabase/ui";
 
 import { useOmniPickerContext } from "../context";
 import { useSwitchToSearchFolder } from "../hooks/use-switch-to-search-folder";
+
 import { AutoScrollBox } from "./AutoScrollBox";
 import { ItemListRouter } from "./ItemLists/ItemListRouter";
 import { RootItemList } from "./ItemLists/RootItemList";
-import { generateKey } from "./utils";
-
 import S from "./NestedItemPicker.module.css";
+import { generateKey } from "./utils";
 
 export function NestedItemPicker() {
   const { path, isFolderItem } = useOmniPickerContext();
