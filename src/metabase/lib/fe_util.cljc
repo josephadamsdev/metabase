@@ -709,13 +709,9 @@
 (mu/defn join-condition-parts :- [:maybe JoinConditionParts]
   "Destructures a join condition created by [[join-condition-clause]]."
   [join-condition :- ::lib.schema.join/condition]
-  (lib.util.match/match-one join-condition
+  (lib.util.match/match-lite join-condition
     [(op :guard lib.schema.join/condition-operators) _ lhs rhs]
-    {:operator op, :lhs-expression lhs, :rhs-expression rhs}
-
-    ;; do not match inner clauses
-    _
-    nil))
+    {:operator op, :lhs-expression lhs, :rhs-expression rhs}))
 
 (mu/defn join-condition-lhs-or-rhs-literal? :- :boolean
   "Whether this LHS or RHS expression is a `:value` clause."

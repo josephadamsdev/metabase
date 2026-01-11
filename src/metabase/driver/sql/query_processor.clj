@@ -1289,37 +1289,38 @@
 ;;  aggregation REFERENCE e.g. the ["aggregation" 0] fields we allow in order-by
 (defmethod ->honeysql [:sql :aggregation]
   [driver [_ index]]
-  (driver-api/match-one (nth (:aggregation *inner-query*) index)
-    [:aggregation-options ag (options :guard driver-api/qp.add.desired-alias)]
-    (->honeysql driver (h2x/identifier :field-alias (driver-api/qp.add.desired-alias options)))
+  ((fn match-fn [expr]
+     (driver-api/match-lite expr
+                            [:aggregation-options ag (options :guard driver-api/qp.add.desired-alias)]
+                            (->honeysql driver (h2x/identifier :field-alias (driver-api/qp.add.desired-alias options)))
 
-    [:aggregation-options ag (options :guard driver-api/qp.add.source-alias)]
-    (->honeysql driver (h2x/identifier :field-alias (driver-api/qp.add.source-alias options)))
+                            [:aggregation-options ag (options :guard driver-api/qp.add.source-alias)]
+                            (->honeysql driver (h2x/identifier :field-alias (driver-api/qp.add.source-alias options)))
 
-    [:aggregation-options ag (options :guard :name)]
-    (->honeysql driver (h2x/identifier :field-alias (:name options)))
+                            [:aggregation-options ag (options :guard :name)]
+                            (->honeysql driver (h2x/identifier :field-alias (:name options)))
 
-    [:aggregation-options ag options]
-    #_{:clj-kondo/ignore [:invalid-arity]}
-    (recur ag)
+                            [:aggregation-options ag options]
+                            (match-fn ag)
 
-    ;; For some arcane reason we name the results of a distinct aggregation "count", everything else is named the
-    ;; same as the aggregation
-    :distinct
-    (->honeysql driver (h2x/identifier :field-alias :count))
+       ;; For some arcane reason we name the results of a distinct aggregation "count", everything else is named the
+       ;; same as the aggregation
+                            [:distinct & _]
+                            (->honeysql driver (h2x/identifier :field-alias :count))
 
-    #{:+ :- :* :/}
-    (->honeysql driver &match)
+                            [#{:+ :- :* :/} & _]
+                            (->honeysql driver &match)
 
-    [:offset (options :guard :name) _expr _n]
-    (->honeysql driver (h2x/identifier :field-alias (:name options)))
+                            [:offset (options :guard :name) _expr _n]
+                            (->honeysql driver (h2x/identifier :field-alias (:name options)))
 
-    ;; for everything else just use the name of the aggregation as an identifer, e.g. `:sum`
-    ;;
-    ;; TODO -- I don't think we will ever actually get to this anymore because everything should have been given a name
-    ;; by [[metabase.query-processor.middleware.pre-alias-aggregations]]
-    [ag-type & _]
-    (->honeysql driver (h2x/identifier :field-alias ag-type))))
+       ;; for everything else just use the name of the aggregation as an identifer, e.g. `:sum`
+       ;;
+       ;; TODO -- I don't think we will ever actually get to this anymore because everything should have been given a name
+       ;; by [[metabase.query-processor.middleware.pre-alias-aggregations]]
+                            [ag-type & _]
+                            (->honeysql driver (h2x/identifier :field-alias ag-type))))
+   (nth (:aggregation *inner-query*) index)))
 
 (mu/defmethod ->honeysql [:sql :absolute-datetime] :- some?
   [driver [_ timestamp unit]]
@@ -1698,9 +1699,8 @@
   ;; We must not transform the head again else we'll have an infinite loop
   ;; (and we can't do it at the call-site as then it will be harder to fish out field references)
   (let [honeysql-clause (into [op] (map (partial ->honeysql driver)) args)]
-    (if-let [field-arg (driver-api/match-one args
-                         :field          &match
-                         :expression     &match)]
+    (if-let [field-arg (driver-api/match-lite-recursive args
+                                                        [#{:field :expression} & _] &match)]
       [:or
        honeysql-clause
        [:= (->honeysql driver field-arg) nil]]

@@ -247,7 +247,7 @@
     {:type :map
      :map pattern}
 
-    (or (number? pattern) (keyword? pattern) (boolean? pattern) (nil? pattern))
+    (or (number? pattern) (keyword? pattern) (string? pattern) (boolean? pattern) (nil? pattern))
     {:type :equality
      :value pattern}
 
@@ -269,14 +269,20 @@
                     cnt (count parts)]
                 (vswap! bindings conj (with-meta [s `(metabase.lib.util.match.impl/vector! ~value)]
                                                  {:vector-check true}))
-                (dorun (map-indexed #(process-pattern %2 (list `nth s %1 nil) bindings conditions return) parts))
+                (dorun (map-indexed #(process-pattern %2 (with-meta (list `nth s %1 nil)
+                                                                    (or (meta s)
+                                                                        {:depends-on s}))
+                                                      bindings conditions return) parts))
                 (if rest-part
                   (process-pattern rest-part (list `drop cnt s) bindings conditions false)
                   (vswap! conditions conj (with-meta (list `metabase.lib.util.match.impl/count= s cnt)
                                                      {:depends-on s}))))
       :map (let [s (if (symbol? value) value (gensym "map"))]
              (vswap! bindings conj [s `(metabase.lib.util.match.impl/map! ~value)])
-             (run! (fn [[k v]] (process-pattern v (list `get s k) bindings conditions false)) (:map parsed)))
+             (run! (fn [[k v]]
+                     (vswap! conditions conj (with-meta (list `contains? s k) {:depends-on s}))
+                     (process-pattern v (list `get s k) bindings conditions false))
+                   (:map parsed)))
       :or (let [or-clauses (:clauses parsed)
                 new-body (process-clauses (mapv vector (:clauses parsed) (repeat (count or-clauses) @return)) value nil)]
             (vreset! return new-body))
@@ -301,7 +307,7 @@
                (when (:length parsed)
                  (vswap! conditions conj (with-meta (list `metabase.lib.util.match.impl/count= s (:length parsed))
                                                     {:depends-on s}))))
-      :equality (vswap! conditions conj (list `= value (:value parsed)))
+      :equality (vswap! conditions conj (with-meta (list `= value (:value parsed)) (meta value)))
       :set (vswap! conditions conj (list (:value parsed) value)))))
 
 (defn- process-clause [[pattern ret] value-sym]
@@ -360,8 +366,8 @@
                           ;; Only allow extracting same result if there are no individual bindings in branches.
                           (every? empty? all-bindings))
         ;; If all clauses check for vector, hoist the check into the let binding.
-        common-vector-check? (some #(:vector-check (meta %)) common-bindings)
-        common-bindings (remove #(:vector-check (meta %)) common-bindings)
+        common-vector-check? (some #(and (= % value-sym) (:vector-check (meta %))) common-bindings)
+        common-bindings (remove #(and (= % value-sym) (:vector-check (meta %))) common-bindings)
         value-binding (if common-vector-check?
                         `(metabase.lib.util.match.impl/vector! ~(or value-binding value-sym))
                         value-binding)]
@@ -394,9 +400,9 @@
                           [pairs nil])
         ;; Wrap explicit nil values.
         value (if (nil? value) `(identity nil) value)
-        [value-sym value-binding] (cond recursive? [(gensym "value") nil]
-                                        (symbol? value) [value nil]
-                                        :else [(gensym "value") value])
+        [value-sym value-binding] (if recursive?
+                                    ['&match nil]
+                                    ['&match value])
         body (process-clauses pairs value-sym value-binding)]
     (if recursive?
       (let [f (gensym "f")]
@@ -423,7 +429,7 @@
 
   Patterns can be:
   - symbol - binds the entire value
-  - keyword - must match exactly
+  - keyword or string - must match exactly
   - set - must be one of the set items
   - (sym :guard pred :len size) - bind with predicate check. The predicate should either be a symbol denoting a function, keyword, set, or an invocation snippet (but not a lambda). Can optionally check for collection length.
   - vector - binds positional values inside a sequence against other patterns. Can have & to bind remaining elements.

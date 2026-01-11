@@ -336,18 +336,15 @@
     (add-datetime-units* clause n)))
 
 (defn- ->absolute-timestamp ^java.time.temporal.Temporal [clause]
-  (driver-api/match-one clause
-    [:absolute-datetime t :default]
-    t
+  (driver-api/match-lite clause
+                         [:absolute-datetime t :default]
+                         t
 
-    [:absolute-datetime t unit]
-    (u.date/truncate t unit)
+                         [:absolute-datetime t unit]
+                         (u.date/truncate t unit)
 
-    [:relative-datetime amount unit]
-    (u.date/truncate (u.date/add unit amount) unit)
-
-    _
-    nil))
+                         [:relative-datetime amount unit]
+                         (u.date/truncate (u.date/add unit amount) unit)))
 
 (defmulti ^:private filter-clause->intervals
   "Generate query intervals as appropriate from a `filter-clause` containing a temporal `:field`. `:intervals` are
@@ -356,7 +353,7 @@
   clauses, the methods are skipped entirely."
   {:arglists '([filter-clause])}
   (fn [filter-clause]
-    (when (driver-api/match-one filter-clause [:field _ (_ :guard :temporal-unit)])
+    (when (driver-api/match-lite-recursive filter-clause [:field _ (_ :guard :temporal-unit)] true)
       (driver-api/dispatch-by-clause-name-or-class filter-clause))))
 
 (defmethod filter-clause->intervals :default
@@ -683,9 +680,11 @@
    ag-clause :- driver-api/mbql.schema.Aggregation
    druid-query]
   (let [output-name               (*query-unique-name-fn* (driver-api/aggregation-name *query* ag-clause))
-        [ag-type ag-field & args] (driver-api/match-one ag-clause
-                                    [:aggregation-options ag & _] #_:clj-kondo/ignore (recur ag)
-                                    _                             &match)]
+        [ag-type ag-field & args] ((fn match-fn [ag-clause]
+                                     (driver-api/match-lite ag-clause
+                                                            [:aggregation-options ag & _] (match-fn ag)
+                                                            _                             ag-clause))
+                                   ag-clause)]
     (if-not (isa? query-type ::ag-query)
       druid-query
       (let [[projections ag-clauses] (try
@@ -730,31 +729,31 @@
 
 (defn- expression-post-aggregation
   [[operator & args, :as expression]]
-  (driver-api/match-one expression
+  (driver-api/match-lite expression
     ;; If it's a named expression, we want to preserve the included name, so recurse, but merge in the name
-    [:aggregation-options ag _]
-    (merge (expression-post-aggregation (second expression))
-           {:name (driver-api/aggregation-name *query* expression)})
+                         [:aggregation-options ag _]
+                         (merge (expression-post-aggregation ag)
+                                {:name (driver-api/aggregation-name *query* expression)})
 
-    _
-    {:type   :arithmetic
-     :name   (driver-api/aggregation-name *query* expression)
-     :fn     operator
-     :fields (vec (for [arg args]
-                    (driver-api/match-one arg
-                      number?
-                      {:type :constant, :name (str &match), :value &match}
+                         _
+                         {:type   :arithmetic
+                          :name   (driver-api/aggregation-name *query* expression)
+                          :fn     operator
+                          :fields (vec (for [arg args]
+                                         (driver-api/match-lite arg
+                                                                (_ :guard number?)
+                                                                {:type :constant, :name (str &match), :value &match}
 
-                      [:aggregation-options ag (options :guard :name)]
-                      {:type (post-aggregator-type ag), :fieldName (:name options)}
+                                                                [:aggregation-options ag (options :guard :name)]
+                                                                {:type (post-aggregator-type ag), :fieldName (:name options)}
 
-                      #{:+ :- :/ :*}
-                      (expression-post-aggregation &match)
+                                                                #{:+ :- :/ :*}
+                                                                (expression-post-aggregation &match)
 
                       ;; we should never get here unless our code is B U S T E D
-                      _
-                      (throw (ex-info (tru "Expected :aggregation-options, constant, or expression.")
-                                      {:type :bug, :input arg})))))}))
+                                                                _
+                                                                (throw (ex-info (tru "Expected :aggregation-options, constant, or expression.")
+                                                                                {:type :bug, :input arg})))))}))
 
 (declare handle-aggregations)
 
@@ -797,15 +796,15 @@
       (*query-unique-name-fn* (name projection)))
     (reduce
      (fn [druid-query aggregation]
-       (driver-api/match-one aggregation
-         [:aggregation-options [(_ :guard #{:+ :- :/ :*}) & _] _]
-         (handle-expression-aggregation query-type &match druid-query)
+       (driver-api/match-lite aggregation
+                              [:aggregation-options [#{:+ :- :/ :*} & _] _]
+                              (handle-expression-aggregation query-type &match druid-query)
 
-         #{:+ :- :/ :*}
-         (handle-expression-aggregation query-type &match druid-query)
+                              #{:+ :- :/ :*}
+                              (handle-expression-aggregation query-type &match druid-query)
 
-         _
-         (handle-aggregation query-type &match druid-query)))
+                              _
+                              (handle-aggregation query-type aggregation druid-query)))
      druid-query
      aggregations)))
 
@@ -955,12 +954,12 @@
 
 (defn- field-clause->name
   [field-clause]
-  (driver-api/match-one field-clause
-    [:field (id :guard integer?) _]
-    (:name (driver-api/field (driver-api/metadata-provider) id))
+  (driver-api/match-lite-recursive field-clause
+                                   [:field (id :guard integer?) _]
+                                   (:name (driver-api/field (driver-api/metadata-provider) id))
 
-    [:field (field-name :guard string?) _]
-    field-name))
+                                   [:field (field-name :guard string?) _]
+                                   field-name))
 
 (defmethod handle-breakout ::topN
   [_ {[breakout-field] :breakout} druid-query]
@@ -1003,18 +1002,20 @@
   (let [field             (->rvalue field)
         breakout-field    (->rvalue breakout-field)
         sort-by-breakout? (= field breakout-field)
-        ag-field          (driver-api/match-one ag
-                            :distinct
-                            :distinct___count
+        ag-field          ((fn match-fn [ag]
+                             (driver-api/match-lite ag
+                                                    [:distinct & _]
+                                                    :distinct___count
 
-                            [:aggregation-options _ (options :guard :name)]
-                            (:name options)
+                                                    [:aggregation-options _ (options :guard :name)]
+                                                    (:name options)
 
-                            [:aggregation-options wrapped-ag _]
-                            #_:clj-kondo/ignore (recur wrapped-ag)
+                                                    [:aggregation-options wrapped-ag _]
+                                                    (match-fn wrapped-ag)
 
-                            [(ag-type :guard keyword?) & _]
-                            ag-type)]
+                                                    [(ag-type :guard keyword?) & _]
+                                                    ag-type))
+                           ag)]
     (when-not sort-by-breakout?
       (assert ag-field))
     (assoc-in druid-query [:query :metric] (match [sort-by-breakout? direction]
@@ -1035,12 +1036,12 @@
   datetime"
   [field]
   (when field
-    (driver-api/match-one field
-      [:field _id-or-name (_opts :guard :temporal-unit)]
-      true
+    (driver-api/match-lite-recursive field
+                                     [:field _id-or-name (_opts :guard :temporal-unit)]
+                                     true
 
-      [:field (id :guard pos-int?) _opts]
-      (driver-api/temporal? (driver-api/field (driver-api/metadata-provider) id)))))
+                                     [:field (id :guard pos-int?) _opts]
+                                     (driver-api/temporal? (driver-api/field (driver-api/metadata-provider) id)))))
 
 ;; Handle order by timestamp field
 (defmethod handle-order-by ::grouped-timeseries
@@ -1174,7 +1175,7 @@
         ts?       (boolean
                    (and
                     ;; Checks whether the query is a timeseries
-                    (driver-api/match-one (first breakout-fields) [:field _ (_ :guard :temporal-unit)])
+                    (driver-api/match-lite-recursive (first breakout-fields) [:field _ (_ :guard :temporal-unit)] true)
                     ;; (excludes x-of-y type breakouts)
                     (contains? timeseries-units (:unit (first breakout-fields)))
                     ;; (excludes queries with LIMIT)
