@@ -22,7 +22,6 @@ export const ENTITY_PICKER_OPTIONS: EntityPickerOptions = {
   hasLibrary: true,
   hasDatabases: true,
   hasRootCollection: true,
-  hasPersonalCollection: true,
   hasPersonalCollections: true,
 
   hasConfirmButtons: true,

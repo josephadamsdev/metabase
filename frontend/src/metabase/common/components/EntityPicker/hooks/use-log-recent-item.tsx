@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { useLogRecentItemMutation } from "metabase/api";
 import { isLoggableActivityModel } from "metabase-types/api";
 
-import type { CollectionPickerItem } from "../../Pickers/CollectionPicker";
+import type { OmniPickerItem } from "metabase/common/components/EntityPicker";
 import type { DataPickerValueItem } from "../../Pickers/DataPicker";
 import type { MiniPickerPickableItem } from "../../Pickers/MiniPicker/types";
 
@@ -12,7 +12,7 @@ export const useLogRecentItem = () => {
 
   const tryLogRecentItem = useCallback(
     (
-      item: CollectionPickerItem | DataPickerValueItem | MiniPickerPickableItem,
+      item: OmniPickerItem,
     ) => {
       if (isLoggableActivityModel(item)) {
         logRecentItem({

@@ -13,7 +13,7 @@ import {
   isItemCollection,
 } from "metabase/collections/utils";
 import {
-  type CollectionPickerItem,
+  type OmniPickerItem,
   type CollectionPickerModel,
   getCollectionType,
 } from "metabase/common/components/Pickers/CollectionPicker";
@@ -138,7 +138,7 @@ export const MoveModal = ({
         hasRootCollection: true,
         hasConfirmButtons: true,
         canCreateCollections: true,
-        hasPersonalCollection: true,
+        hasPersonalCollections: true,
         confirmButtonText: t`Move`,
       }}
       isDisabledItem={shouldDisableItem}
@@ -152,7 +152,7 @@ interface BulkMoveModalProps {
   onMove: OnMoveWithOneItem<MoveDestination>;
   selectedItems: CollectionItem[];
   initialCollectionId: CollectionId;
-  recentAndSearchFilter?: (item: CollectionPickerItem) => boolean;
+  recentAndSearchFilter?: (item: OmniPickerItem) => boolean;
 }
 
 export const BulkMoveModal = ({
@@ -165,7 +165,7 @@ export const BulkMoveModal = ({
     .filter((item: OmniPickerCollectionItem) => isItemCollection(item))
     .map((item: OmniPickerCollectionItem) => String(item.id));
 
-  const shouldDisableItem = (item: CollectionPickerItem): boolean => {
+  const shouldDisableItem = (item: OmniPickerItem): boolean => {
     if (movingCollectionIds.length > 0) {
       const collectionItemFullPath =
         (item?.effective_location ?? item?.location)
@@ -248,7 +248,6 @@ export const BulkMoveModal = ({
         hasRecents: true,
         hasRootCollection: true,
         hasConfirmButtons: true,
-        hasPersonalCollection: true,
         canCreateCollections: true,
         confirmButtonText: t`Move`,
       }}

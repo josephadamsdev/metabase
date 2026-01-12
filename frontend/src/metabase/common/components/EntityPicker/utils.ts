@@ -31,7 +31,8 @@ export const getEntityPickerIcon = (
 
   if (["person", "group"].includes(icon.name)) {
     // should inherit color
-    return icon;
+
+    return { ...icon, c: "brand" };
   }
 
   if (item.id === "search-results") {

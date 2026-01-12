@@ -1,4 +1,5 @@
 import { useDebouncedCallback, useWindowEvent } from "@mantine/hooks";
+import { set } from "js-cookie";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { t } from "ttag";
 
@@ -38,7 +39,6 @@ const defaultOptions: EntityPickerOptions = {
   hasDatabases: false,
   hasLibrary: true,
   hasRootCollection: true,
-  hasPersonalCollection: true,
   hasPersonalCollections: true,
 
   hasConfirmButtons: true,
@@ -207,7 +207,10 @@ const SearchInput = ({ value, onChange }: { value: string; onChange: (value: str
       }}
       rightSection={
         value.length ? (
-          <ActionIcon onClick={() => onChange("")}>
+          <ActionIcon onClick={() => {
+            setLocalValue("");
+            onChange("");
+          }}>
             <Icon name="close" size={16} />
           </ActionIcon>
         ) : null

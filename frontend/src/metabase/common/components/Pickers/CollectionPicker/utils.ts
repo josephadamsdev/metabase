@@ -8,11 +8,11 @@ import type {
 import type { PickerState } from "../../EntityPicker";
 import type { QuestionPickerItem } from "../QuestionPicker";
 
-import type { CollectionPickerItem } from "./types";
+import type { OmniPickerItem } from "./types";
 
 export const isFolderFactory =
   (models: CollectionItemModel[]) =>
-  (item: CollectionPickerItem): boolean => {
+  (item: OmniPickerItem): boolean => {
     return Boolean(
       item.model === "collection" &&
         models.some((model) => item?.here?.includes(model)),
@@ -41,9 +41,9 @@ export const getParentCollectionId = (
 };
 
 export const getPathLevelForItem = (
-  item: CollectionPickerItem | QuestionPickerItem,
+  item: OmniPickerItem | QuestionPickerItem,
   path: PickerState<
-    CollectionPickerItem | QuestionPickerItem,
+    OmniPickerItem | QuestionPickerItem,
     ListCollectionItemsRequest
   >,
   userPersonalCollectionId?: CollectionId,

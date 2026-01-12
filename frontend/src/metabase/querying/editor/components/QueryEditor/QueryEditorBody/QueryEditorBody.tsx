@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { ResizableBox, type ResizableBoxProps } from "react-resizable";
 import { useWindowSize } from "react-use";
 
-import type { CollectionPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
 import type { DataPickerItem } from "metabase/common/components/Pickers/DataPicker";
 import { useSetting } from "metabase/common/hooks";
 import NativeQueryEditor, {
@@ -53,7 +53,7 @@ type QueryEditorBodyProps = {
   isShowingSnippetSidebar: boolean;
   shouldDisableDatabase?: (database: QueryEditorDatabasePickerItem) => boolean;
   shouldDisableItem?: (
-    item: DataPickerItem | CollectionPickerItem | RecentCollectionItem,
+    item: DataPickerItem | OmniPickerItem | RecentCollectionItem,
   ) => boolean;
   shouldShowLibrary?: boolean;
   onChange: (newQuestion: Question) => void;

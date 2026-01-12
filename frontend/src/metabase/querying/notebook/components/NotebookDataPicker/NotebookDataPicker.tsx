@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useLatest } from "react-use";
 import { t } from "ttag";
 
-import type { CollectionPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
 import {
   type DataPickerItem,
   DataPickerModal,
@@ -52,7 +52,7 @@ export interface NotebookDataPickerProps {
     metadataProvider: Lib.MetadataProvider,
   ) => void;
   shouldDisableItem?: (
-    item: DataPickerItem | CollectionPickerItem | RecentCollectionItem,
+    item: DataPickerItem | OmniPickerItem | RecentCollectionItem,
   ) => boolean;
   shouldDisableDatabase?: (item: QueryEditorDatabasePickerItem) => boolean;
   columnPicker: React.ReactNode;
@@ -159,7 +159,7 @@ type ModernDataPickerProps = {
   isDisabled: boolean;
   onChange: (tableId: TableId) => void;
   shouldDisableItem?: (
-    item: DataPickerItem | CollectionPickerItem | RecentCollectionItem,
+    item: DataPickerItem | OmniPickerItem | RecentCollectionItem,
   ) => boolean;
   shouldDisableDatabase?: (database: QueryEditorDatabasePickerItem) => boolean;
   shouldShowLibrary?: boolean;

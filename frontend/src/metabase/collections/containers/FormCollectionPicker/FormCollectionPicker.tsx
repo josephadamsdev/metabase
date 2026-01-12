@@ -13,7 +13,7 @@ import CollectionName from "metabase/common/components/CollectionName";
 import type { FilterItemsInPersonalCollection } from "metabase/common/components/EntityPicker";
 import FormField from "metabase/common/components/FormField";
 import {
-  type CollectionPickerItem,
+  type OmniPickerItem,
   CollectionPickerModal,
   type CollectionPickerModalProps,
   type CollectionPickerOptions,
@@ -42,7 +42,7 @@ interface FormCollectionPickerProps extends HTMLAttributes<HTMLDivElement> {
   filterPersonalCollections?: FilterItemsInPersonalCollection;
   entityType?: EntityType;
   collectionPickerModalProps?: Partial<CollectionPickerModalProps>;
-  onCollectionSelect?: (collection: CollectionPickerItem) => void;
+  onCollectionSelect?: (collection: OmniPickerItem) => void;
   /**
    * When set to "collection", allows saving to namespace root collections
    * (like tenant root). When null/undefined, namespace roots are disabled.
@@ -155,7 +155,7 @@ function FormCollectionPicker({
   );
 
   const handleChange = useCallback(
-    (collection: CollectionPickerItem) => {
+    (collection: OmniPickerItem) => {
       onCollectionSelect?.(collection);
       setCollectionNamespace(collection.namespace ?? null);
       setValue(canonicalCollectionId(collection.id));

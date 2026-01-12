@@ -1,4 +1,4 @@
-import type { CollectionPickerItem } from "metabase/common/components/Pickers/CollectionPicker/types";
+import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker/types";
 import type { DataPickerItem } from "metabase/common/components/Pickers/DataPicker/types";
 import type { MiniPickerTableItem } from "metabase/common/components/Pickers/MiniPicker/types";
 import type { SelectionRange } from "metabase/query_builder/components/NativeQueryEditor/types";
@@ -22,7 +22,7 @@ export type QueryEditorModalType = "preview-query";
 
 export type QueryEditorDataPickerItem =
   | DataPickerItem
-  | CollectionPickerItem
+  | OmniPickerItem
   | RecentCollectionItem
   | MiniPickerTableItem;
 

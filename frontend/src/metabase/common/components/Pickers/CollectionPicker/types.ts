@@ -1,7 +1,6 @@
 import type {
   CardId,
   CollectionId,
-  CollectionItemModel,
   CollectionType,
   DashboardId,
 } from "metabase-types/api";
@@ -9,14 +8,9 @@ import type {
 import type {
   OmniPickerCollectionItem,
 } from "../../EntityPicker";
+import { Collection } from "react-virtualized";
 
 export type CollectionItemId = CollectionId | CardId | DashboardId;
-
-// we can enforce type safety at the boundary of a collection-only picker with this type
-export type CollectionPickerValueModel = Extract<
-  OmniPickerCollectionItem,
-  "collection" | "dashboard"
->;
 
 /**
  * Returns the collection type for an item.

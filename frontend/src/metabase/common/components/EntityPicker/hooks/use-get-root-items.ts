@@ -183,32 +183,6 @@ export const useRootItems = () => {
       }
     }
 
-    if (
-      options?.hasPersonalCollections &&
-      namespaces.includes(null) &&
-      currentUser &&
-      !!personalCollection
-    ) {
-      collectionItems.push({
-        ...personalCollection,
-        namespace: null,
-        here: totalPersonalCollectionItems ? ["collection"] : [],
-        below: totalPersonalCollectionItems ? validCollectionModels : [],
-        model: "collection",
-        can_write: true,
-      });
-
-      if (isAdmin) {
-        collectionItems.push({
-          ...personalCollectionsRoot,
-          namespace: null,
-          here: ["collection"],
-          below: validCollectionModels,
-          location: "/",
-        });
-      }
-    }
-
     // FIXME: we should handle this at a higher level by setting the correct namespaces
     // Only show tenant collections if NOT restricted to a different namespace
     // When restrictToNamespace is "default", we exclude tenant collections
@@ -247,6 +221,32 @@ export const useRootItems = () => {
       const tenantSpecificRoot = getTenantSpecificCollectionsRoot();
       if (tenantSpecificRoot && isAdmin) { // show all tenant collections to admins
         collectionItems.push(tenantSpecificRoot);
+      }
+    }
+
+    if (
+      options?.hasPersonalCollections &&
+      namespaces.includes(null) &&
+      currentUser &&
+      !!personalCollection
+    ) {
+      collectionItems.push({
+        ...personalCollection,
+        namespace: null,
+        here: totalPersonalCollectionItems ? ["collection"] : [],
+        below: totalPersonalCollectionItems ? validCollectionModels : [],
+        model: "collection",
+        can_write: true,
+      });
+
+      if (isAdmin) {
+        collectionItems.push({
+          ...personalCollectionsRoot,
+          namespace: null,
+          here: ["collection"],
+          below: validCollectionModels,
+          location: "/",
+        });
       }
     }
 

@@ -15,8 +15,8 @@ import { getComposedDragProps } from "metabase/collections/components/Collection
 import { useGetDefaultCollectionId } from "metabase/collections/hooks";
 import CollectionName from "metabase/common/components/CollectionName";
 import {
-  type CollectionPickerItem,
   CollectionPickerModal,
+  type OmniPickerItem,
 } from "metabase/common/components/Pickers/CollectionPicker";
 import { UploadInput } from "metabase/common/components/upload";
 import { useDispatch } from "metabase/lib/redux";
@@ -66,7 +66,7 @@ export const CSVUpload = ({
   );
 
   const handleCollectionChange = useCallback(
-    (item: CollectionPickerItem) => {
+    (item: OmniPickerItem) => {
       // The model should always be a collection since we explicitly set it in the CollectionPickerModal.
       // In case anything ever changes in the picker, we want to ignore it in this handler.
       if (item.model !== "collection") {

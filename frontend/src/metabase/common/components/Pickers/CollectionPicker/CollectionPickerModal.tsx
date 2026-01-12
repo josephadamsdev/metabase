@@ -17,7 +17,6 @@ import {
 import { isNamespaceRoot } from "../utils";
 import { getCollectionType } from "./types";
 
-
 const baseCanSelectItem = (
   item: OmniPickerItem,
 ): boolean => {
@@ -27,39 +26,6 @@ const baseCanSelectItem = (
     item.can_write !== false &&
     (item.model === "collection" || item.model === "dashboard")
   );
-};
-
-const searchFilter = (
-  searchResults: SearchResult[],
-  entityType?: EntityType,
-): SearchResult[] => {
-  return searchResults.filter((result) => {
-    if (!result.can_write || result.collection.type === "trash") {
-      return false;
-    }
-
-    if (result.model === "collection" && entityType) {
-      return canPlaceEntityInCollection(entityType, result.collection_type);
-    }
-
-    return true;
-  });
-};
-
-const recentItemFilter = (
-  recentItems: RecentItem[],
-  entityType?: EntityType,
-): RecentItem[] => {
-  if (!entityType) {
-    return recentItems;
-  }
-
-  return recentItems.filter((item) => {
-    if (item.model === "collection") {
-      return canPlaceEntityInCollection(entityType, item.collection_type);
-    }
-    return true;
-  });
 };
 
 /**

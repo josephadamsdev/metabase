@@ -263,7 +263,6 @@ function MetabotCollectionConfigurationPane({
           onClose={close}
           options={{
             hasRootCollection: true,
-            hasPersonalCollection: false,
             hasPersonalCollections: false,
           }}
         />

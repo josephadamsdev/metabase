@@ -19,7 +19,6 @@ export type EntityPickerOptions = {
   hasDatabases?: boolean;
   hasLibrary?: boolean;
   hasRootCollection?: boolean;
-  hasPersonalCollection?: boolean;
   hasPersonalCollections?: boolean; // other users personal collections
 
   // options to customize the button bar

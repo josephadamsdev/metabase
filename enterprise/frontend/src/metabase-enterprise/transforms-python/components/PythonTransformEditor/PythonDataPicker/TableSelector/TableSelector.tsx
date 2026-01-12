@@ -1,7 +1,7 @@
 import { useDisclosure } from "@mantine/hooks";
 import { t } from "ttag";
 
-import type { CollectionPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
 import {
   type DataPickerItem,
   DataPickerModal,
@@ -55,7 +55,7 @@ export function TableSelector({
   }
 
   function shouldDisableItem(
-    item: DataPickerItem | CollectionPickerItem | RecentItem,
+    item: DataPickerItem | OmniPickerItem | RecentItem,
   ) {
     if (item.model === "table") {
       // Filter available tables to exclude already selected ones (except current selection)

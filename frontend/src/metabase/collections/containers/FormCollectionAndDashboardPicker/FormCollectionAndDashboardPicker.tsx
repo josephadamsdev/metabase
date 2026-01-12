@@ -14,7 +14,7 @@ import CollectionName from "metabase/common/components/CollectionName";
 import type { FilterItemsInPersonalCollection } from "metabase/common/components/EntityPicker";
 import FormField from "metabase/common/components/FormField";
 import {
-  type CollectionPickerItem,
+  type OmniPickerItem,
   CollectionPickerModal,
   type CollectionPickerModalProps,
   type CollectionPickerOptions,
@@ -187,7 +187,7 @@ export function FormCollectionAndDashboardPicker({
   const [fetchDashboard] = useLazyGetDashboardQuery();
 
   const handleChange = useCallback(
-    async (item: CollectionPickerItem) => {
+    async (item: OmniPickerItem) => {
       const { id, collection_id, model } = item;
       collectionIdHelpers.setValue(
         canonicalCollectionId(model === "dashboard" ? collection_id : id),

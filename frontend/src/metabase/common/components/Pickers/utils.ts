@@ -15,13 +15,13 @@ import type {
 import type { OmniPickerCollectionItem, OmniPickerItem, PickerState } from "../EntityPicker";
 
 import type {
-  CollectionPickerItem,
+  OmniPickerItem,
   CollectionPickerOptions,
   CollectionPickerStatePath,
 } from "./CollectionPicker";
 
 export const getNamespaceForItem = (
-  item: Pick<CollectionPickerItem, "id" | "namespace"> | null | undefined,
+  item: Pick<OmniPickerItem, "id" | "namespace"> | null | undefined,
 ): CollectionNamespace | undefined => {
   if (!item) {
     return undefined;
@@ -37,7 +37,7 @@ export const getNamespaceForItem = (
 
 export const getCollectionIdPath = (
   collection: Pick<
-    CollectionPickerItem,
+    OmniPickerItem,
     | "id"
     | "location"
     | "is_personal"
@@ -131,7 +131,7 @@ export const getStateFromIdPath = ({
       : namespace;
 
   const statePath: PickerState<
-    CollectionPickerItem,
+    OmniPickerItem,
     ListCollectionItemsRequest
   > = [
     {
@@ -203,7 +203,7 @@ export const isNamespaceRoot = (item: OmniPickerItem): boolean => {
 };
 
 export const shouldDisableItemForSavingModel = (
-  item: CollectionPickerItem,
+  item: OmniPickerItem,
   savingModel?: CollectionPickerOptions["savingModel"],
 ): boolean => {
   if (savingModel === "collection") {
@@ -214,7 +214,7 @@ export const shouldDisableItemForSavingModel = (
 };
 
 export const getDisabledReasonForSavingModel = (
-  item: CollectionPickerItem,
+  item: OmniPickerItem,
   savingModel?: CollectionPickerOptions["savingModel"],
 ): string | undefined => {
   if (!shouldDisableItemForSavingModel(item, savingModel)) {
@@ -232,7 +232,7 @@ export const getDisabledReasonForSavingModel = (
 };
 
 export const canCollectionCardBeUsed = (
-  item: CollectionItem | CollectionPickerItem,
+  item: CollectionItem | OmniPickerItem,
 ): boolean => {
   if (item.model === "card") {
     return "can_run_adhoc_query" in item ? !!item.can_run_adhoc_query : true;

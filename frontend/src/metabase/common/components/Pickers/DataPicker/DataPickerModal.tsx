@@ -100,7 +100,6 @@ export const DataPickerModal = ({
         hasDatabases: true,
         hasRootCollection: true,
         hasConfirmButtons: false,
-        hasPersonalCollection: true,
         hasPersonalCollections: true,
         ...passedOptions,
       }}
