@@ -760,7 +760,8 @@ describe("issue 60719", () => {
 
 describe("issue 59356", () => {
   function typeRunShortcut() {
-    cy.get("body").type("{ctrl+enter}{cmd+enter}");
+    cy.get("body").type("{cmd}{enter}");
+    cy.get("body").type("{ctrl}{enter}");
   }
 
   function getLoader() {
