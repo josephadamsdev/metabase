@@ -509,8 +509,7 @@
    _query-params]
   (let [workspace (api/check-404 (t2/select-one :model/Workspace :id ws-id))
         {:keys [inputs entities dependencies]} (ws.impl/get-or-calculate-graph! workspace)
-        ;; TODO Graph analysis doesn't return this currently, we need to invert the deps graph
-        ;;      It could be cheaper to build it as we go.
+        ;; We may want to cache this inverted graph in the database JSON to avoid recalculating it each time.
         inverted (reduce
                   (fn [inv [c parents]]
                     (reduce (fn [inv p] (update inv p (fnil conj #{}) c)) inv parents))
