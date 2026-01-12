@@ -4,7 +4,7 @@ import {
   AutoScrollBox,
   ItemList,
   ListBox,
-} from "metabase/common/components/EntityPicker";
+} from "metabase/common/components/Pickers";
 import type {
   TransformPickerItem,
   TransformPickerProps,

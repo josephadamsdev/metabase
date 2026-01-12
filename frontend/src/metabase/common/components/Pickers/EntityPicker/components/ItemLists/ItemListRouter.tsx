@@ -1,7 +1,7 @@
 import type {
   OmniPickerFolderItem,
   OmniPickerItem,
-} from "metabase/common/components/EntityPicker";
+} from "metabase/common/components/Pickers";
 import { PERSONAL_COLLECTIONS } from "metabase/entities/collections";
 import { PLUGIN_TENANTS } from "metabase/plugins";
 

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { useListRecentsQuery } from "metabase/api";
-import { useOmniPickerContext } from "metabase/common/components/EntityPicker/context";
+import { useOmniPickerContext } from "metabase/common/components/Pickers/context";
 import type { RecentItem } from "metabase-types/api";
 
 import type { OmniPickerItem } from "../..";

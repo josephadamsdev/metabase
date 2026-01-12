@@ -34,7 +34,7 @@ import { NotebookCellItem } from "../NotebookCell";
 
 import { EmbeddingDataPicker } from "./EmbeddingDataPicker";
 import { isObjectWithModel } from "./utils";
-import { OmniPickerItem } from "metabase/common/components/EntityPicker";
+import { OmniPickerItem } from "metabase/common/components/Pickers";
 
 export interface NotebookDataPickerProps {
   title: string;

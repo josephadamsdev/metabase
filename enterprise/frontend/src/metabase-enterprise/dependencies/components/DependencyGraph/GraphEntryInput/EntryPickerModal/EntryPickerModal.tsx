@@ -1,19 +1,18 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { t } from "ttag";
 
-import { useLogRecentItemMutation, useSearchQuery } from "metabase/api";
 import {
   EntityPickerModal,
-} from "metabase/common/components/EntityPicker";
-import {
-  type DependencyEntry,
-  type DependencyNode,
+} from "metabase/common/components/Pickers";
+import type {
+  DependencyEntry,
+  DependencyNode,
 } from "metabase-types/api";
 
 import {
   ENTITY_PICKER_OPTIONS,
-  RECENTS_CONTEXT,
-} from "./constants";
+  ENTRY_PICKER_MODELS,
+ RECENTS_CONTEXT } from "./constants";
 import type {
   EntryPickerItem,
 } from "./types";
@@ -27,7 +26,6 @@ type EntryPickerModalProps = {
   onChange: (value: DependencyEntry) => void;
   onClose: () => void;
 };
-import { ENTRY_PICKER_MODELS } from "./constants";
 export function EntryPickerModal({
   value,
   onChange,

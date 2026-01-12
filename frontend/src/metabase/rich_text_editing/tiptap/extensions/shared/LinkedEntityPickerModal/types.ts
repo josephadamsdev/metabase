@@ -1,4 +1,4 @@
-import { OmniPickerItem } from "metabase/common/components/EntityPicker";
+import { OmniPickerItem } from "metabase/common/components/Pickers";
 
 // can't link to schema
 export type DocumentLinkedEntityPickerItemValue =

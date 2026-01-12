@@ -3,7 +3,7 @@ import { t } from "ttag";
 import {
   EntityPickerModal,
   type EntityPickerOptions,
-} from "metabase/common/components/EntityPicker";
+} from "metabase/common/components/Pickers";
 
 import {
   DOCUMENT_LINK_MODELS,

@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 import { c } from "ttag";
 
 import { canonicalCollectionId } from "metabase/collections/utils";
-import type { EntityPickerOptions, OmniPickerItem } from "metabase/common/components/EntityPicker";
+import type { EntityPickerOptions, OmniPickerItem } from "metabase/common/components/Pickers";
 import {
   CollectionPickerModal,
 } from "metabase/common/components/Pickers/CollectionPicker";

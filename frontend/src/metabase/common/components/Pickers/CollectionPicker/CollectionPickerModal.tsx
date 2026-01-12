@@ -1,20 +1,19 @@
 import { useCallback, useMemo } from "react";
 import { t } from "ttag";
-import _ from "underscore";
 
 import {
   type EntityType,
   canPlaceEntityInCollection,
   canPlaceEntityInCollectionOrDescendants,
 } from "metabase/collections/utils";
-import type { RecentItem, SearchResult } from "metabase-types/api";
 
 import {
   EntityPickerModal,
   type EntityPickerModalProps,
   type OmniPickerItem,
-} from "../../EntityPicker";
+} from "../EntityPicker";
 import { isNamespaceRoot } from "../utils";
+
 import { getCollectionType } from "./types";
 
 const baseCanSelectItem = (
@@ -41,7 +40,6 @@ export const CollectionPickerModal = ({
 }: Omit<EntityPickerModalProps,"models"> & {
   entityType?: EntityType;
 }) => {
-  console.log('options', props.options);
   const shouldDisableItem = useMemo(() => {
     const entityTypeCheck = entityType
       ? (item: OmniPickerItem) => {

@@ -1,6 +1,6 @@
 
 import type { RecentContexts } from "metabase-types/api";
-import { EntityPickerModalProps, EntityPickerOptions } from "metabase/common/components/EntityPicker";
+import { EntityPickerModalProps, EntityPickerOptions } from "metabase/common/components/Pickers";
 
 export const DOCUMENT_LINK_MODELS: EntityPickerModalProps["models"] = [
   "card",

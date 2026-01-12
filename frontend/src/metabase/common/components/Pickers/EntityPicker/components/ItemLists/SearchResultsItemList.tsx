@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { pick } from "underscore";
 
 import { skipToken, useSearchQuery } from "metabase/api";
-import { useOmniPickerContext } from "metabase/common/components/EntityPicker/context";
+import { useOmniPickerContext } from "metabase/common/components/Pickers/context";
 import { SEARCH_MODELS, SearchRequest, type CollectionId, type SchemaName, type SearchModel, type SearchResult } from "metabase-types/api";
 
 import type { OmniPickerItem } from "../..";

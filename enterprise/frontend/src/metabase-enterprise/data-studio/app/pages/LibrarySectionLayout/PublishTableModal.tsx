@@ -1,17 +1,9 @@
-import { useState } from "react";
 import { t } from "ttag";
 
-import { EntityPickerModal, OmniPickerItem, OmniPickerTableItem } from "metabase/common/components/EntityPicker";
-import {
-  TablePicker,
-  type TablePickerItem,
-  type TablePickerStatePath,
-} from "metabase/common/components/Pickers/TablePicker";
+import { EntityPickerModal, type OmniPickerItem, type OmniPickerTableItem } from "metabase/common/components/Pickers";
 import { useMetadataToasts } from "metabase/metadata/hooks/useMetadataToasts";
-import { Box } from "metabase/ui";
 import { usePublishTablesMutation } from "metabase-enterprise/api/table";
 import { trackDataStudioTablePublished } from "metabase-enterprise/data-studio/analytics";
-import { itemKeyFn } from "metabase-enterprise/clean_up/CleanupCollectionModal/utils";
 
 interface PublishTableModalProps {
   opened: boolean;
@@ -27,7 +19,6 @@ export function PublishTableModal({
   onClose,
   onPublished,
 }: PublishTableModalProps) {
-  const [tablesPath, setTablesPath] = useState<TablePickerStatePath>();
   const { sendSuccessToast } = useMetadataToasts();
   const [publishTables] = usePublishTablesMutation();
 

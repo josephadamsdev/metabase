@@ -10,7 +10,7 @@ import {
   isValidCollectionId,
 } from "metabase/collections/utils";
 import CollectionName from "metabase/common/components/CollectionName";
-import type { FilterItemsInPersonalCollection } from "metabase/common/components/EntityPicker";
+import type { FilterItemsInPersonalCollection } from "metabase/common/components/Pickers";
 import FormField from "metabase/common/components/FormField";
 import {
   type OmniPickerItem,

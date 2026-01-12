@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { ItemList, type OmniPickerItem } from "metabase/common/components/EntityPicker";
+import { ItemList, type OmniPickerItem } from "metabase/common/components/Pickers";
 import { useListTenantsQuery } from "metabase-enterprise/api";
 import type { Tenant } from "metabase-types/api";
 

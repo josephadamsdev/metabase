@@ -1,4 +1,4 @@
-import type { OmniPickerItem } from "metabase/common/components/EntityPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import {
   PERSONAL_COLLECTIONS,
   ROOT_COLLECTION,

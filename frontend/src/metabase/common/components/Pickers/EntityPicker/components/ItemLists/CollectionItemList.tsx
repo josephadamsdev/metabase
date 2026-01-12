@@ -1,5 +1,5 @@
 import { useListCollectionItemsQuery } from "metabase/api";
-import { useOmniPickerContext } from "metabase/common/components/EntityPicker/context";
+import { useOmniPickerContext } from "metabase/common/components/Pickers/context";
 
 import { ItemList, type OmniPickerItem } from "../..";
 import { getValidCollectionItemModels } from "../../utils";

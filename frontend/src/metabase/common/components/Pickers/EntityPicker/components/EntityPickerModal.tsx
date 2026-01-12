@@ -1,5 +1,4 @@
 import { useDebouncedCallback, useWindowEvent } from "@mantine/hooks";
-import { set } from "js-cookie";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { t } from "ttag";
 

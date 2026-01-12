@@ -5,7 +5,7 @@ import * as Yup from "yup";
 
 import FormCollectionPicker from "metabase/collections/containers/FormCollectionPicker";
 import Button from "metabase/common/components/Button";
-import type { OmniPickerItem } from "metabase/common/components/EntityPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import FormErrorMessage from "metabase/common/components/FormErrorMessage";
 import { FormFooter } from "metabase/common/components/FormFooter";
 import FormInput from "metabase/common/components/FormInput";

@@ -12,7 +12,7 @@ import {
   getEntityTypeFromCardType,
 } from "metabase/collections/utils";
 import { ConfirmModal } from "metabase/common/components/ConfirmModal";
-import type { OmniPickerCollectionItem } from "metabase/common/components/EntityPicker/types";
+import type { OmniPickerCollectionItem } from "metabase/common/components/Pickers/types";
 import { MoveModal } from "metabase/common/components/MoveModal";
 import { Dashboards } from "metabase/entities/dashboards";
 import { INJECT_RTK_QUERY_QUESTION_VALUE } from "metabase/entities/questions";
