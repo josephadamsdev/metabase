@@ -5,11 +5,11 @@
    [clojure.string :as str]
    [clojure.test :refer :all]
    [honey.sql :as sql]
+   [metabase-enterprise.transforms-base.util :as transforms-base.u]
    [metabase-enterprise.transforms-python.python-runner :as python-runner]
    [metabase-enterprise.transforms.execute :as transforms.execute]
    [metabase-enterprise.transforms.test-dataset :as transforms-dataset]
    [metabase-enterprise.transforms.test-util :as transforms.tu :refer [with-transform-cleanup!]]
-   [metabase-enterprise.transforms.util :as transforms.u]
    [metabase.driver :as driver]
    [metabase.driver.sql-jdbc.connection :as sql-jdbc.conn]
    [metabase.driver.sql.query-processor :as sql.qp]
@@ -184,8 +184,8 @@
     (some-> result :data :rows first first bigint)))
 
 (defn get-checkpoint-value [transform-id]
-  (#'transforms.u/next-checkpoint-value
-   (transforms.u/next-checkpoint transform-id)))
+  (#'transforms-base.u/next-checkpoint-value
+   (transforms-base.u/next-checkpoint transform-id)))
 
 (defn- compare-checkpoint-values
   "Compare two checkpoint values with type-appropriate logic. "
@@ -582,7 +582,7 @@
             (testing "sync has picked up table"
               (is (=? {:name target-table, :fields [{:name "id"}]} (-> (t2/select-one :model/Table :name target-table) (t2/hydrate :fields)))))
             (testing "checkpoint is recognized"
-              (is (some? (transforms.u/next-checkpoint (:id transform)))))))))))
+              (is (some? (transforms-base.u/next-checkpoint (:id transform)))))))))))
 
 (deftest checkpoint-field-does-not-exist-test
   (mt/test-drivers #{:postgres}                             ; no db specifics
@@ -609,7 +609,7 @@
             (testing "target table has expected data"
               (is (= [{:id 42}] (pg-table-rows db-spec target-table))))
             (testing "checkpoint is not recognized, so transform acts as if no checkpoint"
-              (is (nil? (transforms.u/next-checkpoint (:id transform)))))
+              (is (nil? (transforms-base.u/next-checkpoint (:id transform)))))
             ;; Maybe this is unrealistic - you cannot select a column that does not exist
             ;; But the source tables schema can change, e.g. rename: you change event_time to event_ts or something
             ;; so one would have to be careful to disable or delete transforms ahead of a schema change like this

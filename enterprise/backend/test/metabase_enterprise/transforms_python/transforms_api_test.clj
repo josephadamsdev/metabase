@@ -2,6 +2,7 @@
   (:require
    [clojure.string :as str]
    [clojure.test :refer :all]
+   [metabase-enterprise.transforms-python.base :as transforms-python.base]
    [metabase-enterprise.transforms-python.execute :as transforms-python.execute]
    [metabase-enterprise.transforms-python.python-runner :as transforms-python.python-runner]
    [metabase-enterprise.transforms.test-dataset :as transforms-dataset]
@@ -19,63 +20,65 @@
 
 (deftest create-python-transform-test
   (mt/test-drivers (mt/normal-drivers-with-feature :transforms/table)
-    (mt/dataset transforms-dataset/transforms-test
-      (letfn [(create-transform! []
-                (let [schema            (get-test-schema)
-                      transform-payload {:name   "My beautiful python runner"
-                                         :source {:type          "python"
-                                                  :body          "print('hello world')"
-                                                  :source-tables {}}
-                                         :target {:type     "table"
-                                                  :schema   schema
-                                                  :name     "gadget_products"
-                                                  :database (mt/id)}}]
-                  (mt/user-http-request :crowberto :post "ee/transform"
-                                        transform-payload)))]
+    (mt/with-log-level [metabase.driver.sql-jdbc.sync.describe-table :error]
+      (mt/with-log-level [metabase.server.middleware.log :info]
+        (mt/dataset transforms-dataset/transforms-test
+          (letfn [(create-transform! []
+                    (let [schema            (get-test-schema)
+                          transform-payload {:name   "My beautiful python runner"
+                                             :source {:type          "python"
+                                                      :body          "print('hello world')"
+                                                      :source-tables {}}
+                                             :target {:type     "table"
+                                                      :schema   schema
+                                                      :name     "gadget_products"
+                                                      :database (mt/id)}}]
+                      (mt/user-http-request :crowberto :post "ee/transform"
+                                            transform-payload)))]
 
-        (testing "without any feature flags"
-          (mt/with-premium-features #{}
-            (testing "creating python transform without any features fails"
-              (is (= "error-premium-feature-not-available"
-                     (:status (mt/user-http-request :crowberto :post 402 "ee/transform"
-                                                    {:name   "My beautiful python runner"
-                                                     :source {:type          "python"
-                                                              :body          "print('hello world')"
-                                                              :source-tables {}}
-                                                     :target {:type     "table"
-                                                              :schema   (get-test-schema)
-                                                              :name     "gadget_products"
-                                                              :database (mt/id)}})))))))
+            (testing "without any feature flags"
+              (mt/with-premium-features #{}
+                (testing "creating python transform without any features fails"
+                  (is (= "error-premium-feature-not-available"
+                         (:status (mt/user-http-request :crowberto :post 402 "ee/transform"
+                                                        {:name   "My beautiful python runner"
+                                                         :source {:type          "python"
+                                                                  :body          "print('hello world')"
+                                                                  :source-tables {}}
+                                                         :target {:type     "table"
+                                                                  :schema   (get-test-schema)
+                                                                  :name     "gadget_products"
+                                                                  :database (mt/id)}})))))))
 
-        (testing "with only transforms feature flag (no transforms-python)"
-          (mt/with-premium-features #{:transforms}
-            (testing "creating python transform without transforms-python feature fails"
-              (is (= "Premium features required for this transform type are not enabled."
-                     (mt/user-http-request :crowberto :post 402 "ee/transform"
-                                           {:name   "My beautiful python runner"
-                                            :source {:type          "python"
-                                                     :body          "print('hello world')"
-                                                     :source-tables {}}
-                                            :target {:type     "table"
-                                                     :schema   (get-test-schema)
-                                                     :name     "gadget_products"
-                                                     :database (mt/id)}}))))))
+            (testing "with only transforms feature flag (no transforms-python)"
+              (mt/with-premium-features #{:transforms}
+                (testing "creating python transform without transforms-python feature fails"
+                  (is (= "Premium features required for this transform type are not enabled."
+                         (mt/user-http-request :crowberto :post 402 "ee/transform"
+                                               {:name   "My beautiful python runner"
+                                                :source {:type          "python"
+                                                         :body          "print('hello world')"
+                                                         :source-tables {}}
+                                                :target {:type     "table"
+                                                         :schema   (get-test-schema)
+                                                         :name     "gadget_products"
+                                                         :database (mt/id)}}))))))
 
-        (testing "with transforms-python feature flag"
-          (mt/with-premium-features #{:transforms :transforms-python}
-            (with-transform-cleanup! [table-name "gadget_products"]
-              (let [transform         (create-transform!)]
-                (is (= "print('hello chris')"
-                       (-> (mt/user-http-request :crowberto :put 200 (format "ee/transform/%s" (:id transform))
-                                                 {:name   "My beautiful python runner"
-                                                  :source {:type          "python"
-                                                           :body          "print('hello chris')"
-                                                           :source-tables {}}
-                                                  :target {:type     "table"
-                                                           :schema   (get-test-schema)
-                                                           :name     table-name
-                                                           :database (mt/id)}})
-                           :source :body)))))))))))
+            (testing "with transforms-python feature flag"
+              (mt/with-premium-features #{:transforms :transforms-python}
+                (with-transform-cleanup! [table-name "gadget_products"]
+                  (let [transform (create-transform!)]
+                    (is (= "print('hello chris')"
+                           (-> (mt/user-http-request :crowberto :put 200 (format "ee/transform/%s" (:id transform))
+                                                     {:name   "My beautiful python runner"
+                                                      :source {:type          "python"
+                                                               :body          "print('hello chris')"
+                                                               :source-tables {}}
+                                                      :target {:type     "table"
+                                                               :schema   (get-test-schema)
+                                                               :name     table-name
+                                                               :database (mt/id)}})
+                               :source :body)))))))))))))
 
 (deftest update-python-transform-feature-flag-test
   (mt/test-drivers (mt/normal-drivers-with-feature :transforms/table)
@@ -217,10 +220,9 @@
               (transforms.tu/wait-for-table (:name target) 5000)))
 
           (run-scenario [scenario schema]
-            (with-redefs [transforms-python.execute/python-message-loop-sleep-duration Duration/ZERO
-                          transforms-python.execute/transfer-file-to-db                (if-some [e (:writeback-ex scenario)]
-                                                                                         (fn [& _] (throw e))
-                                                                                         @#'transforms-python.execute/transfer-file-to-db)]
+            (with-redefs [transforms-python.base/transfer-file-to-db (if-some [e (:writeback-ex scenario)]
+                                                                       (fn [& _] (throw e))
+                                                                       @#'transforms-python.base/transfer-file-to-db)]
               (with-transform-cleanup! [target {:type   "table"
                                                 :schema schema
                                                 :name   "result"}]
@@ -364,7 +366,7 @@
                  (fn [os fields-meta col-meta]
                    (rf-proxy ready-signal wait-signal (f os fields-meta col-meta)))})
               :write
-              (let [f-ref #'transforms-python.execute/transfer-file-to-db
+              (let [f-ref #'transforms-python.base/transfer-file-to-db
                     f     @f-ref]
                 {f-ref
                  (fn [& args]
@@ -451,27 +453,26 @@
           (mt/with-premium-features #{:transforms :transforms-python}
             (mt/dataset transforms-dataset/transforms-test
               (let [schema (t2/select-one-fn :schema :model/Table (mt/id :transforms_products))]
-                (with-redefs [transforms-python.execute/python-message-loop-sleep-duration Duration/ZERO]
-                  (with-transform-cleanup! [target {:type   "table"
-                                                    :schema schema
-                                                    :name   "result"}]
-                    (testing desc
-                      (testing "initial cancellation"
-                        (let [scenario-result (run-scenario scenario target)
-                              {:keys [messages last-run]} scenario-result]
-                          (is (= (name expect-status) (:status last-run)))
+                (with-transform-cleanup! [target {:type   "table"
+                                                  :schema schema
+                                                  :name   "result"}]
+                  (testing desc
+                    (testing "initial cancellation"
+                      (let [scenario-result (run-scenario scenario target)
+                            {:keys [messages last-run]} scenario-result]
+                        (is (= (name expect-status) (:status last-run)))
 
-                          (when (some? expect-script)
-                            (if expect-script
-                              (testing "script should have started"
-                                (is (some #(str/includes? % "script started") messages)))
-                              (testing "script should not have started"
-                                (is (not-any? #(str/includes? % "script started") messages))
-                                (is (not (str/includes? (str (:message last-run)) "script started"))))))
+                        (when (some? expect-script)
+                          (if expect-script
+                            (testing "script should have started"
+                              (is (some #(str/includes? % "script started") messages)))
+                            (testing "script should not have started"
+                              (is (not-any? #(str/includes? % "script started") messages))
+                              (is (not (str/includes? (str (:message last-run)) "script started"))))))
 
-                          (when (some? expect-write)
-                            (testing "table existence"
-                              (is (= expect-write (driver/table-exists? driver/*driver* (mt/db) target)))))))))
+                        (when (some? expect-write)
+                          (testing "table existence"
+                            (is (= expect-write (driver/table-exists? driver/*driver* (mt/db) target))))))))
 
                   ; todo We have not yet covered the case where we rerun the same transform while there might be some hangover.
                   ;      Cancellation addresses the transform and not the run, there is shared mutable state and races on it are possible

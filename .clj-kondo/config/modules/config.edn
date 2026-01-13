@@ -2309,6 +2309,22 @@
            settings
            util}}
 
+  enterprise/transforms-base
+  {:team "Querying"
+   :api  #{metabase-enterprise.transforms-base.core
+           metabase-enterprise.transforms-base.interface
+           metabase-enterprise.transforms-base.ordering
+           metabase-enterprise.transforms-base.query
+           metabase-enterprise.transforms-base.util}
+   :uses #{driver
+           events
+           lib
+           lib-be
+           premium-features
+           query-processor
+           sync
+           util}}
+
   enterprise/transforms
   {:team "Querying"
    :api  #{metabase-enterprise.transforms.api
@@ -2336,12 +2352,17 @@
            sync
            task
            task-history
-           util}}
+           util
+           enterprise/transforms-base}}
 
   enterprise/transforms-python
   {:team "Querying"
    :api  #{metabase-enterprise.transforms-python.api
-           metabase-enterprise.transforms-python.init}
+           metabase-enterprise.transforms-python.base
+           metabase-enterprise.transforms-python.init
+           metabase-enterprise.transforms-python.python-runner
+           metabase-enterprise.transforms-python.s3
+           metabase-enterprise.transforms-python.settings}
    :uses #{analytics
            api
            app-db
@@ -2352,7 +2373,8 @@
            query-processor
            settings
            util
-           enterprise/transforms}}
+           enterprise/transforms
+           enterprise/transforms-base}}
 
   enterprise/upload-management
   {:team "UX West"
