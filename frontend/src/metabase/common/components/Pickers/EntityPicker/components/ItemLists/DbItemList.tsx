@@ -23,7 +23,7 @@ const createSchemaItem = (
   model: "schema",
   id: schema,
   name: schema,
-  db_id: dbId,
+  database_id: dbId,
 });
 
 const createDatabaseItem = (db: Database): OmniPickerDatabaseItem => ({
@@ -33,6 +33,7 @@ const createDatabaseItem = (db: Database): OmniPickerDatabaseItem => ({
 
 const createTableItem = (table: Table): OmniPickerTableItem => ({
   ...table,
+  database_id: table.db_id, // make the API consistent
   model: "table",
 });
 
@@ -47,7 +48,7 @@ const useGetDbItemListData = (parentItem: OmniPickerItem) => {
 
   const dbId = match(parentItem)
     .with({ model: "database" }, () => Number(parentItem.id))
-    .with({ model: "schema" }, () => (parentItem as OmniPickerSchemaItem).db_id)
+    .with({ model: "schema" }, () => (parentItem as OmniPickerSchemaItem).database_id)
     .otherwise(() => undefined);
 
   const {

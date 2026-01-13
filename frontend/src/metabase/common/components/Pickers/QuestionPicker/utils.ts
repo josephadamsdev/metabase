@@ -1,7 +1,7 @@
 import type { Card, CardType } from "metabase-types/api";
 
 import type {
-  QuestionPickerValue,
+  QuestionPickerValueItem,
   QuestionPickerValueModel,
 } from "./types";
 
@@ -21,6 +21,6 @@ const getQuestionPickerValueModel = (
 export const getQuestionPickerValue = ({
   id,
   type,
-}: Pick<Card, "id" | "type">): QuestionPickerValue => {
+}: Pick<Card, "id" | "type">): QuestionPickerValueItem => {
   return { id, model: getQuestionPickerValueModel(type) };
 };

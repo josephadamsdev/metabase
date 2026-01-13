@@ -6,7 +6,7 @@ import type {
   OnMoveWithSourceAndDestination,
 } from "metabase/collections/types";
 import { LoadingAndErrorWrapper } from "metabase/common/components/LoadingAndErrorWrapper";
-import { MoveModal } from "metabase/common/components/MoveModal";
+import { MoveModal } from "metabase/common/components/Pickers/MoveModal/MoveModal";
 import { useCollectionQuery } from "metabase/common/hooks";
 import { Collections } from "metabase/entities/collections";
 import { useDispatch } from "metabase/lib/redux";

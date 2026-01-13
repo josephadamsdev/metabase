@@ -5,8 +5,8 @@ import _ from "underscore";
 import CollectionCopyEntityModal from "metabase/collections/components/CollectionCopyEntityModal";
 import { isTrashedCollection } from "metabase/collections/utils";
 import { BulkActionBar } from "metabase/common/components/BulkActionBar";
-import { BulkMoveModal } from "metabase/common/components/MoveModal";
-import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
+import { BulkMoveModal } from "metabase/common/components/Pickers/MoveModal/MoveModal";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import type { Collection, CollectionItem } from "metabase-types/api";
 
 import { ArchivedBulkActions } from "./ArchivedBulkActions";

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useLatest } from "react-use";
 import { t } from "ttag";
 
-import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import {
   type DataPickerItem,
   DataPickerModal,
@@ -34,7 +34,6 @@ import { NotebookCellItem } from "../NotebookCell";
 
 import { EmbeddingDataPicker } from "./EmbeddingDataPicker";
 import { isObjectWithModel } from "./utils";
-import { OmniPickerItem } from "metabase/common/components/Pickers";
 
 export interface NotebookDataPickerProps {
   title: string;

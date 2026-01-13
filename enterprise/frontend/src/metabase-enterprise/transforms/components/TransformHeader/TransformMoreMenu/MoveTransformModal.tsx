@@ -10,13 +10,14 @@ import { useUpdateTransformMutation } from "metabase-enterprise/api";
 import type { Transform } from "metabase-types/api";
 
 const TRANSFORM_COLLECTION_PICKER_OPTIONS: EntityPickerOptions= {
-  showPersonalCollections: false,
-  showRootCollection: true,
-  showSearch: false,
-  hasConfirmButtons: true,
-  allowCreateNew: true,
+  hasSearch: false,
   hasRecents: false,
-  showLibrary: false,
+  hasLibrary: false,
+  hasRootCollection: true,
+  hasPersonalCollections: false,
+
+  hasConfirmButtons: true,
+  canCreateCollections: true,
 };
 
 type MoveTransformModalProps = {

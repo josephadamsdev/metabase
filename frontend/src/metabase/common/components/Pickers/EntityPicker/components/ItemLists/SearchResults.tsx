@@ -139,9 +139,10 @@ export const SearchResults = ({
 const isTableInDb = (item: OmniPickerItem): item is OmniPickerTableItem => {
   return (
     item.model === "table" &&
-    "collection" in item &&
-    !!item.collection &&
-    !item.collection.name
+    (!("collection" in item) ||(
+      !!item.collection &&
+      !item.collection.name
+    ))
   );
 };
 
@@ -190,7 +191,7 @@ const LocationInfo = ({
   return (
     <Flex gap="xs" align="center">
       {iconProps && <Icon {...iconProps} size={12} />}
-      <Text size="sm" c={isSelected ? "text-inverse" : "text-medium"}>
+      <Text size="sm" c={isSelected ? "text-secondary-inverse" : "text-secondary"}>
         <Ellipsified maw="12rem">{itemText}</Ellipsified>
       </Text>
     </Flex>
@@ -255,7 +256,7 @@ function SearchScopeSelector() {
       align="center"
       px="md"
       py="sm"
-      bg="bg-light"
+      bg="background-secondary"
       mb="xs"
     >
       <Text>{t`Where to search:`}</Text>

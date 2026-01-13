@@ -1,8 +1,10 @@
 import { useListCollectionItemsQuery } from "metabase/api";
-import { useOmniPickerContext } from "metabase/common/components/Pickers/context";
 
-import { ItemList, type OmniPickerItem } from "../..";
+import { useOmniPickerContext } from "../../context";
+import type { OmniPickerItem } from "../../types";
 import { getValidCollectionItemModels } from "../../utils";
+
+import { ItemList } from "./ItemList";
 
 export const CollectionItemList = ({
   parentItem,

@@ -1,22 +1,24 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useSetting } from "metabase/common/hooks";
 import { getQuestionVirtualTableId } from "metabase-lib/v1/metadata/utils/saved-questions";
 import type {
   DatabaseId,
   RecentContexts,
-  RecentItem,
   TableId,
 } from "metabase-types/api";
 
-import { EntityPickerModal, OmniPickerValue, type EntityPickerOptions, type OmniPickerItem } from "../../EntityPicker";
+import type { EntityPickerOptions, OmniPickerItem } from "../EntityPicker";
+import { EntityPickerModal } from "../EntityPicker";
 
 import type {
-  DataPickerValue,
+  DataPickerValue
+} from "./types";
+import {
+  isDataPickerValue
 } from "./types";
 import {
   createShouldShowItem,
-  isValueItem,
 } from "./utils";
 
 interface Props {
@@ -56,9 +58,12 @@ export const DataPickerModal = ({
 
   const hasNestedQueriesEnabled = useSetting("enable-nested-queries");
 
-  const models: DataPickerValue["model"][] = hasNestedQueriesEnabled
-    ? passedModels
-    : ["table"];
+  const models: DataPickerValue["model"][] = useMemo(
+    () => hasNestedQueriesEnabled
+      ? passedModels
+      : ["table"]
+    , [hasNestedQueriesEnabled, passedModels]
+  );
 
   const searchParams = useMemo(() => {
     const tableParams = databaseId ? { table_db_id: databaseId } : undefined;
@@ -76,7 +81,7 @@ export const DataPickerModal = ({
 
   const handleItemSelect = useCallback(
     (item: OmniPickerItem) => {
-      if (!isValueItem(item)) {
+      if (!isDataPickerValue(item)) {
         return;
       }
 

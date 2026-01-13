@@ -1,44 +1,37 @@
 import type {
-  CardId,
-  Collection,
-  DashboardId,
-  DatabaseId,
-} from "metabase-types/api";
-import { OmniPickerCollectionItem, OmniPickerDatabaseItem, OmniPickerSchemaItem, OmniPickerTableItem } from "../../EntityPicker";
+  OmniPickerItem,
+  OmniPickerQuestionItem,
+  OmniPickerSchemaItem,
+  OmniPickerTableItem,
+} from "../EntityPicker";
 
-export type CollectionItem = {
-  id: Collection["id"];
-  name: Collection["name"];
-  model: "collection";
+export const isQuestionItem = (
+  item: OmniPickerItem,
+): item is OmniPickerQuestionItem => {
+  if (item.model === "card" || item.model === "dataset" || item.model === "metric") {
+    return true;
+  }
+  return false;
+}
+
+export const isTableItem = (
+  item: OmniPickerItem,
+): item is OmniPickerTableItem => {
+  return item.model === "table";
 };
 
-export type QuestionItem = OmniPickerCollectionItem & {
-  id: CardId;
-  name: string;
-  model: "card" | "dataset" | "metric";
-  db_id: DatabaseId;
+export const isSchemaItem = (
+  item: OmniPickerItem,
+): item is OmniPickerSchemaItem => {
+  return item.model === "schema";
 };
 
-export type DashboardItem = {
-  id: DashboardId;
-  name: string;
-  model: "dashboard";
+export const isDataPickerValue = (
+  item: OmniPickerItem,
+): item is OmniPickerTableItem | OmniPickerQuestionItem => {
+  return isTableItem(item) || isQuestionItem(item);
 };
-
 
 export type DataPickerValue =
   | OmniPickerTableItem
-  | QuestionItem;
-
-export type DataPickerFolderItem =
-  | CollectionItem
-  | OmniPickerDatabaseItem
-  | OmniPickerSchemaItem
-  | DashboardItem;
-
-export type DataPickerValueItem =
-  | OmniPickerTableItem
-  | QuestionItem;
-
-export type DataPickerItem = DataPickerFolderItem | DataPickerValueItem;
-
+  | OmniPickerQuestionItem;

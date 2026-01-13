@@ -10,14 +10,14 @@ import {
   isValidCollectionId,
 } from "metabase/collections/utils";
 import CollectionName from "metabase/common/components/CollectionName";
-import type { FilterItemsInPersonalCollection } from "metabase/common/components/Pickers";
 import FormField from "metabase/common/components/FormField";
+import type {
+  EntityPickerOptions,
+  EntityPickerProps,
+  OmniPickerItem,
+} from "metabase/common/components/Pickers";
 import {
-  type OmniPickerItem,
-  CollectionPickerModal,
-  type CollectionPickerModalProps,
-  type CollectionPickerOptions,
-} from "metabase/common/components/Pickers/CollectionPicker";
+  CollectionPickerModal} from "metabase/common/components/Pickers";
 import SnippetCollectionName from "metabase/common/components/SnippetCollectionName";
 import { TransformCollectionName } from "metabase/common/components/TransformCollectionName";
 import { useUniqueId } from "metabase/common/hooks/use-unique-id";

@@ -13,18 +13,16 @@ import {
   isItemCollection,
 } from "metabase/collections/utils";
 import {
-  type OmniPickerItem,
-  type CollectionPickerModel,
-  getCollectionType,
-} from "metabase/common/components/Pickers/CollectionPicker";
+  EntityPickerModal,
+ isInDbTree } from "metabase/common/components/Pickers";
 import { isItemInCollectionOrItsDescendants } from "metabase/common/components/Pickers/utils";
 import type {
   CollectionId,
   CollectionItem,
 } from "metabase-types/api";
 
-import { EntityPickerModal, type OmniPickerCollectionItem, type OmniPickerItem, isInDbTree } from "./EntityPicker";
-import { getValidNamespaces } from "./EntityPicker/utils";
+import type { OmniPickerCollectionItem, OmniPickerItem } from "../EntityPicker";
+import { getCollectionType, getValidNamespaces } from "../EntityPicker/utils";
 
 interface BaseMoveModalProps {
   title: string;
@@ -54,6 +52,10 @@ export const MoveModal = ({
   const shouldDisableItem = useCallback((item: OmniPickerItem): boolean => {
     if (!movingItem) {
       return false;
+    }
+
+    if (isInDbTree(item)) {
+      return true;
     }
 
     if(movingItem.model === "collection" ) {
@@ -166,6 +168,10 @@ export const BulkMoveModal = ({
     .map((item: OmniPickerCollectionItem) => String(item.id));
 
   const shouldDisableItem = (item: OmniPickerItem): boolean => {
+    if (isInDbTree(item)) {
+      return true;
+    }
+
     if (movingCollectionIds.length > 0) {
       const collectionItemFullPath =
         (item?.effective_location ?? item?.location)

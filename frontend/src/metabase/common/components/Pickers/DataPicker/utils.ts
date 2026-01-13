@@ -6,24 +6,22 @@ import type {
   CollectionItem,
   CollectionItemModel,
   DatabaseId,
-  RecentItem,
-  Table,
 } from "metabase-types/api";
 
-import type {
-  DataPickerFolderItem,
-  DataPickerItem,
-  DataPickerValue,
-  DataPickerValueItem,
-  QuestionItem,
+import type { OmniPickerItem } from "../EntityPicker";
+
+import {
+  type DataPickerValue,
+  isQuestionItem,
+  isSchemaItem,
+  isTableItem,
 } from "./types";
-import { OmniPickerItem, OmniPickerTableItem } from "../../EntityPicker";
 
 export const getDataPickerValue = (
   query: Lib.Query,
   stageIndex: number,
   joinable: Lib.Joinable,
-): DataPickerValue | undefined => {
+): DataPickerValue & { db_id?: DatabaseId } | undefined => {
   const pickerInfo = Lib.pickerInfo(query, joinable);
   const displayInfo = Lib.displayInfo(query, stageIndex, joinable);
 
@@ -40,7 +38,6 @@ export const getDataPickerValue = (
         : displayInfo.isMetric
           ? "metric"
           : "card",
-      db_id: pickerInfo.databaseId,
       database_id: pickerInfo.databaseId,
     };
   }
@@ -49,53 +46,28 @@ export const getDataPickerValue = (
     id: pickerInfo.tableId,
     name: displayInfo.displayName,
     model: "table",
-    db_id: pickerInfo.databaseId,
+    database_id: pickerInfo.databaseId,
+    db_id: pickerInfo.databaseId, // for compatibility with MiniPicker for now
     schema: getSchemaName(displayInfo.schema),
   };
 };
 
-export const isQuestionItem = (
-  value?: OmniPickerItem,
-): value is QuestionItem => {
-  return value?.model === "card" || value?.model === "metric" || value?.model === "dataset";
-};
-
-export const isTableItem = (
-  value?: OmniPickerItem,
-): value is OmniPickerTableItem => {
-  return value?.model === "table";
-};
-
-export const isValueItem = (
-  item?: OmniPickerItem,
-): item is DataPickerValueItem => {
-  return isQuestionItem(item) || isTableItem(item);
-};
-
-export const isFolderItem = (
-  item: DataPickerItem,
-): item is DataPickerFolderItem => {
-  return ["collection", "database", "schema"].includes(item.model);
-};
-
-type OmniPickerModel = CollectionItemModel | OmniPickerTableItem["model"];
-
 export const createShouldShowItem = (
-  models: OmniPickerModel[],
+  models: DataPickerValue["model"][],
   databaseId?: DatabaseId,
 ) => {
   return (
-    item: OmniPickerItem | (OmniPickerTableItem & { database_id?: DatabaseId }),
+    item: OmniPickerItem,
   ) => {
     if (item.model === "collection") {
-      if (item.id === "root" || item.is_personal) {
+      if (item.id === "root") {
         return true;
       }
 
       const below = item.below ?? [];
       const here = item.here ?? [];
       const contents = [...below, ...here];
-      const hasCards = models.some((model: OmniPickerModel) =>
+      const hasCards = models.some((model: DataPickerValue["model"]) =>
         contents.includes(model as CollectionItemModel),
       );
 
@@ -106,13 +78,13 @@ export const createShouldShowItem = (
       return item.id === databaseId;
     }
 
-    if (item.model === "table") {
-      const itemDbId = item.database_id ?? (item as unknown as Table).db_id;
-      return isNullOrUndefined(databaseId) || itemDbId === databaseId;
+    if (isTableItem(item)) {
+      console.log({ item, databaseId })
+      return isNullOrUndefined(databaseId) || item.database_id === databaseId;
     }
 
-    if (item.model === "schema") {
-      return isNullOrUndefined(databaseId) || item.dbId === databaseId;
+    if (isSchemaItem(item)) {
+      return isNullOrUndefined(databaseId) || item.database_id === databaseId;
     }
 
     const hasNoDb =
@@ -120,9 +92,9 @@ export const createShouldShowItem = (
       !hasDatabaseId(item) ||
       isNullOrUndefined(item.database_id);
 
-    if (item.model === "card" && models.includes(item.model)) {
+    if (isQuestionItem(item)) {
       return (
-        canCollectionCardBeUsed(item as CollectionItem) &&
+        canCollectionCardBeUsed(item) &&
         (hasNoDb || item.database_id === databaseId)
       );
     }
@@ -136,31 +108,7 @@ export const createShouldShowItem = (
 };
 
 const hasDatabaseId = (
-  value: unknown,
+  value: OmniPickerItem,
 ): value is Pick<CollectionItem, "database_id"> => {
   return typeof value === "object" && value != null && "database_id" in value;
 };
-
-export const castQuestionPickerItemToDataPickerItem = (
-  item: OmniPickerItem,
-): DataPickerItem => {
-  // see comment for QuestionPickerItem definition to see why we need this cast
-  return item as DataPickerItem;
-};
-
-export const createQuestionPickerItemSelectHandler = (
-  onItemSelect: (item: DataPickerItem) => void,
-) => {
-  return (questionPickerItem: OmniPickerItem) => {
-    const item = castQuestionPickerItemToDataPickerItem(questionPickerItem);
-    onItemSelect(item);
-  };
-};
-
-export function getRecentItemDatabaseId(item: RecentItem) {
-  if (item.model === "table") {
-    return item.database.id;
-  } else {
-    return item.database_id;
-  }
-}

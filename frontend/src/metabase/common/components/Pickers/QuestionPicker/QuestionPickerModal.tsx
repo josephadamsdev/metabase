@@ -1,32 +1,16 @@
 import { useCallback } from "react";
 import { t } from "ttag";
 
-import type { RecentItem } from "metabase-types/api";
-
 import {
   EntityPickerModal,
-  EntityPickerOptions,
-  OmniPickerItem,
-} from "../../EntityPicker";
+  type EntityPickerModalProps,
+  type OmniPickerItem,
+} from "../EntityPicker";
+
 import type {
-  QuestionPickerModel,
-  QuestionPickerValue,
   QuestionPickerValueItem,
 } from "./types";
 
-interface QuestionPickerModalProps {
-  title?: string;
-  onChange: (item: QuestionPickerValueItem) => void;
-  onClose: () => void;
-  options?: EntityPickerOptions;
-  value?: QuestionPickerValue;
-  models?: QuestionPickerModel[];
-  recentFilter?: (items: RecentItem[]) => RecentItem[];
-  shouldDisableItem?: (
-    item: OmniPickerItem,
-    models?: QuestionPickerModel[],
-  ) => boolean;
-}
 
 const canSelectItem = (
   item: OmniPickerItem | null,
@@ -42,12 +26,11 @@ const canSelectItem = (
 export const QuestionPickerModal = ({
   title = t`Choose a question or model`,
   onChange,
-  onClose,
   value = { model: "collection", id: "root" },
   options = {},
   models = ["card", "dataset"],
-  shouldDisableItem,
-}: QuestionPickerModalProps) => {
+  ...props
+}: EntityPickerModalProps) => {
   const handleChange = useCallback(
     (item: OmniPickerItem) => {
       if (canSelectItem(item)) {
@@ -62,7 +45,6 @@ export const QuestionPickerModal = ({
       title={title}
       onChange={handleChange}
       value={value}
-      onClose={onClose}
       models={models}
       options={options}
       searchParams={
@@ -73,7 +55,7 @@ export const QuestionPickerModal = ({
             : undefined
           }
       isSelectableItem={canSelectItem}
-      isDisabledItem={shouldDisableItem}
+      {...props}
     />
   );
 };

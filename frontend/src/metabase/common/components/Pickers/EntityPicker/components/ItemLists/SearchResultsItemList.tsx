@@ -1,20 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { pick } from "underscore";
 
 import { skipToken, useSearchQuery } from "metabase/api";
-import { useOmniPickerContext } from "metabase/common/components/Pickers/context";
-import { SEARCH_MODELS, SearchRequest, type CollectionId, type SchemaName, type SearchModel, type SearchResult } from "metabase-types/api";
+import { type CollectionId, SEARCH_MODELS, type SchemaName, type SearchModel, type SearchRequest, type SearchResult } from "metabase-types/api";
 
-import type { OmniPickerItem } from "../..";
+import { useOmniPickerContext } from "../../context";
+import type { OmniPickerItem } from "../../types";
 
 import { SearchResults } from "./SearchResults";
 
 const makeIntoPickerItem = (item: SearchResult): OmniPickerItem => {
   if (item.model === "table") {
     return {
-      ...pick(item, ["id", "name", "collection"]),
+      ...pick(item, ["id", "name", "collection", "database_id"]),
       model: "table",
-      db_id: item.database_id,
       database_name: item.database_name ?? undefined,
       schema: item.table_schema as SchemaName,
     };
@@ -48,8 +47,6 @@ const useApiSearch = ({
     };
   }, [searchScope, models]);
 
-  console.log({ searchParams });
-
   const apiQuery: SearchRequest = useMemo(() => ({
     q: searchQuery || "",
     collection: searchCollection,
@@ -65,10 +62,6 @@ const useApiSearch = ({
 export const SearchResultsItemList = () => {
   const { models, searchQuery, isHiddenItem, isDisabledItem, searchScope, searchParams } =
     useOmniPickerContext();
-
-  useEffect(() => {
-    return () => console.log("unmount search");
-  }, []);
 
   const {
     data: results,

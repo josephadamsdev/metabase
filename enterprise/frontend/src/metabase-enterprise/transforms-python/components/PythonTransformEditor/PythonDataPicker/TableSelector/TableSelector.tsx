@@ -1,12 +1,11 @@
 import { useDisclosure } from "@mantine/hooks";
 import { t } from "ttag";
 
-import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import {
-  type DataPickerItem,
   DataPickerModal,
+  type DataPickerValue,
 } from "metabase/common/components/Pickers/DataPicker";
-import type { TablePickerValue } from "metabase/common/components/Pickers/TablePicker";
 import {
   ActionIcon,
   Box,
@@ -19,7 +18,6 @@ import {
 import type {
   ConcreteTableId,
   DatabaseId,
-  RecentItem,
   Table,
   TableId,
 } from "metabase-types/api";
@@ -55,19 +53,13 @@ export function TableSelector({
   }
 
   function shouldDisableItem(
-    item: DataPickerItem | OmniPickerItem | RecentItem,
+    item: OmniPickerItem,
   ) {
     if (item.model === "table") {
       // Filter available tables to exclude already selected ones (except current selection)
       return !isConcreteTableId(item.id) || selectedTableIds.includes(item.id);
     }
-    if (item.model === "database") {
-      return item.id !== database;
-    }
-    if (item.model === "collection" && item.id === "databases") {
-      return false;
-    }
-    return true;
+    return false;
   }
 
   return (
@@ -116,9 +108,10 @@ export function TableSelector({
           shouldDisableItem={shouldDisableItem}
           models={["table"]}
           options={{
-            showLibrary: false,
-            showRootCollection: false,
-            showPersonalCollections: false,
+            hasLibrary: false,
+            hasDatabases: true,
+            hasRootCollection: false,
+            hasPersonalCollections: false,
           }}
         />
       )}
@@ -128,7 +121,7 @@ export function TableSelector({
 
 function getDataPickerValue(
   table: Table | undefined,
-): TablePickerValue | undefined {
+): DataPickerValue | undefined {
   if (!table) {
     return;
   }
@@ -136,7 +129,7 @@ function getDataPickerValue(
     model: "table",
     id: table.id,
     name: table.display_name,
-    db_id: table.db_id,
+    database_id: table.db_id,
     schema: table.schema,
   };
 }

@@ -1,9 +1,4 @@
-import type { DashboardPickerItem } from "metabase/common/components/Pickers/DashboardPicker";
-import type { QuestionPickerItem } from "metabase/common/components/Pickers/QuestionPicker";
-import type {
-  TablePickerItem,
-  TablePickerValue,
-} from "metabase/common/components/Pickers/TablePicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import type { TransformPickerItem } from "metabase/plugins";
 import type {
   CardType,
@@ -17,20 +12,6 @@ import { getDependencyType } from "../../../../utils";
 import { SEARCH_MODEL_TO_GROUP_TYPE } from "../constants";
 
 import type { EntryPickerItem } from "./types";
-
-export function getTablePickerValue(
-  node: DependencyNode,
-): TablePickerValue | undefined {
-  if (node.type === "table") {
-    return {
-      id: node.id,
-      model: "table",
-      name: node.data.name,
-      schema: node.data.schema,
-      db_id: node.data.db_id,
-    };
-  }
-}
 
 export function getTablePickerItem(
   node: DependencyNode,
@@ -128,7 +109,7 @@ export function getEntryPickerItem(
 }
 
 export function getEntryPickerValue(
-  item: EntryPickerItem,
+  item: OmniPickerItem,
 ): DependencyEntry | undefined {
   if (
     typeof item.id !== "number" ||
@@ -150,11 +131,4 @@ export function hasAvailableModels(
 ) {
   const availableModels = response?.available_models ?? [];
   return models.some((model) => availableModels.includes(model));
-}
-
-export function selectOnlyCards(
-  onItemSelect: (item: QuestionPickerItem) => void,
-) {
-  return (item: QuestionPickerItem) =>
-    item.model === "card" ? onItemSelect(item) : undefined;
 }

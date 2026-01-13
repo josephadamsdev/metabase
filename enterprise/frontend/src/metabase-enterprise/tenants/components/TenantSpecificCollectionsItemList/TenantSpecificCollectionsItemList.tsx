@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
-import { ItemList, type OmniPickerItem } from "metabase/common/components/Pickers";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
+import { ItemList } from "metabase/common/components/Pickers/EntityPicker";
 import { useListTenantsQuery } from "metabase-enterprise/api";
 import type { Tenant } from "metabase-types/api";
 
@@ -40,7 +41,7 @@ const getTenantCollections = (
         location: "/",
         can_write: true,
         type: "tenant-specific-root-collection",
-        collection_id: "tenant-specific",
+        collection: { id: "tenant-specific", name: "" },
       }),
     )
     .sort((a, b) => a.name.localeCompare(b.name)) ?? undefined;

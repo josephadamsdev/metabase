@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 
 import { useListRecentsQuery } from "metabase/api";
-import { useOmniPickerContext } from "metabase/common/components/Pickers/context";
 import type { RecentItem } from "metabase-types/api";
 
-import type { OmniPickerItem } from "../..";
+import { useOmniPickerContext } from "../../context";
+import type { OmniPickerItem } from "../../types";
 
 import { SearchResults } from "./SearchResults";
 
@@ -23,7 +23,7 @@ const makeIntoPickerItem = (item: RecentItem): OmniPickerItem => {
   return {
     ...item,
     database_name: item.database.name,
-    db_id: item.database.id,
+    database_id: item.database.id,
     schema: item.table_schema,
   };
 }

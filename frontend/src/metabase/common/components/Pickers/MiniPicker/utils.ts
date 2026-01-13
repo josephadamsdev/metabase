@@ -8,7 +8,6 @@ import { useDispatch } from "metabase/lib/redux";
 import type { SchemaName } from "metabase-types/api";
 
 import type { DataPickerValue } from "../DataPicker";
-import type { TablePickerValue } from "../TablePicker";
 
 import {
   type MiniPickerCollectionItem,

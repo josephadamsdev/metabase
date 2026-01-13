@@ -2,7 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { ResizableBox, type ResizableBoxProps } from "react-resizable";
 import { useWindowSize } from "react-use";
 
-import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import type { DataPickerItem } from "metabase/common/components/Pickers/DataPicker";
 import { useSetting } from "metabase/common/hooks";
 import NativeQueryEditor, {

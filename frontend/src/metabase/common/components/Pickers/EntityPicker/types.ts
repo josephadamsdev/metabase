@@ -83,17 +83,21 @@ export type OmniPickerPickableItem<PickableModels extends CollectionItem["model"
 export type OmniPickerSchemaItem = {
   model: "schema";
   id: SchemaName;
-  db_id: DatabaseId;
+  database_id: DatabaseId;
   name: SchemaName;
 };
 
 export type OmniPickerTableItem = {
   model: "table";
   id: TableId;
-  db_id: DatabaseId;
+  database_id: DatabaseId; // the api returns db_id for tables 🙄
   database_name?: string;
   schema?: SchemaName;
   name: string;
+};
+
+export type OmniPickerQuestionItem = OmniPickerCollectionItem & {
+  model: "card" | "dataset" | "metric";
 };
 
 export type OmniPickerDatabaseItem = {

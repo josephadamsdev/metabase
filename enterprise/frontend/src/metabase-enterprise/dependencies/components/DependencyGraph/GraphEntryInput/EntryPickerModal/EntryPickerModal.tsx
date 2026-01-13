@@ -3,6 +3,7 @@ import { t } from "ttag";
 
 import {
   EntityPickerModal,
+  type OmniPickerItem,
 } from "metabase/common/components/Pickers";
 import type {
   DependencyEntry,
@@ -13,9 +14,6 @@ import {
   ENTITY_PICKER_OPTIONS,
   ENTRY_PICKER_MODELS,
  RECENTS_CONTEXT } from "./constants";
-import type {
-  EntryPickerItem,
-} from "./types";
 import {
   getEntryPickerItem,
   getEntryPickerValue,
@@ -35,7 +33,7 @@ export function EntryPickerModal({
     return value != null ? getEntryPickerItem(value) : undefined;
   }, [value]);
 
-  const handleItemSelect = (item: EntryPickerItem) => {
+  const handleItemSelect = (item: OmniPickerItem) => {
     const value = getEntryPickerValue(item);
     if (value != null) {
       onChange(value);

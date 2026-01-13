@@ -1,4 +1,5 @@
-import { getIcon } from "metabase/lib/icon";
+import type { ColorName } from "metabase/lib/colors/types";
+import { type IconData, getIcon } from "metabase/lib/icon";
 import type {
   CollectionItemModel,
   CollectionNamespace,
@@ -26,7 +27,7 @@ export const getEntityPickerIcon = (
     isSelected?: boolean;
     isTenantUser?: boolean;
   } = {},
-) => {
+): IconData & { c?: ColorName } => {
   const icon = getIcon(item, { isTenantUser });
 
   if (["person", "group"].includes(icon.name)) {

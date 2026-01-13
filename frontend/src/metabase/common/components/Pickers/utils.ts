@@ -1,24 +1,16 @@
 import { t } from "ttag";
 
 import { PERSONAL_COLLECTIONS } from "metabase/entities/collections/constants";
+import type { EntityType } from "metabase/entities/containers/rtk-query/types/entities";
 import { isNullOrUndefined } from "metabase/lib/types";
 import { PLUGIN_TENANTS } from "metabase/plugins";
 import type {
-  Collection,
   CollectionId,
   CollectionItem,
-  CollectionItemModel,
   CollectionNamespace,
-  ListCollectionItemsRequest,
 } from "metabase-types/api";
 
-import type { OmniPickerCollectionItem, OmniPickerItem, PickerState } from "../EntityPicker";
-
-import type {
-  OmniPickerItem,
-  CollectionPickerOptions,
-  CollectionPickerStatePath,
-} from "./CollectionPicker";
+import type { OmniPickerCollectionItem, OmniPickerItem } from "./EntityPicker";
 
 export const getNamespaceForItem = (
   item: Pick<OmniPickerItem, "id" | "namespace"> | null | undefined,
@@ -35,176 +27,13 @@ export const getNamespaceForItem = (
   return item.namespace;
 };
 
-export const getCollectionIdPath = (
-  collection: Pick<
-    OmniPickerItem,
-    | "id"
-    | "location"
-    | "is_personal"
-    | "effective_location"
-    | "model"
-    | "is_shared_tenant_collection"
-    | "is_tenant_dashboard"
-    | "type"
-    | "namespace"
-    | "collection_namespace"
-    | "collection_id"
-  > & {
-    type?: Collection["type"];
-  },
-  userPersonalCollectionId?: CollectionId,
-): CollectionId[] => {
-  if (collection.id === null || collection.id === "root") {
-    return ["root"];
-  }
-
-  if (collection.id === "databases") {
-    return ["databases"];
-  }
-
-  const tenantPath = PLUGIN_TENANTS.getTenantCollectionPathPrefix(collection);
-  if (tenantPath) {
-    if (
-      PLUGIN_TENANTS.isTenantCollectionId(collection.id) ||
-      collection.type === "tenant-specific-root-collection"
-    ) {
-      return tenantPath;
-    }
-    const location = collection?.effective_location ?? collection?.location;
-    const pathFromRoot: CollectionId[] =
-      location?.split("/").filter(Boolean).map(Number) ?? [];
-    const id =
-      collection.model === "collection" ? collection.id : -collection.id;
-    return [...tenantPath, ...pathFromRoot, id];
-  }
-
-  if (collection.type === "library") {
-    return [collection.id];
-  }
-
-  if (collection.id === PERSONAL_COLLECTIONS.id) {
-    return ["personal"];
-  }
-
-  if (typeof collection.id === "string") {
-    console.error("Invalid collection id", collection.id);
-    return [];
-  }
-
-  const location = collection?.effective_location ?? collection?.location;
-  const pathFromRoot: CollectionId[] =
-    location?.split("/").filter(Boolean).map(Number) ?? [];
-
-  const isInUserPersonalCollection =
-    userPersonalCollectionId &&
-    (collection.id === userPersonalCollectionId ||
-      pathFromRoot.includes(userPersonalCollectionId));
-
-  const isInSemanticLayerCollection = collection?.type?.includes("library");
-
-  const id = collection.model === "collection" ? collection.id : -collection.id;
-
-  if (isInUserPersonalCollection) {
-    return [...pathFromRoot, id];
-  } else if (isInSemanticLayerCollection) {
-    return [...pathFromRoot, id];
-  } else if (collection.is_personal) {
-    return ["personal", ...pathFromRoot, id];
-  } else {
-    return ["root", ...pathFromRoot, id];
-  }
-};
-
-export const getStateFromIdPath = ({
-  idPath,
-  namespace,
-  models,
-}: {
-  idPath: CollectionId[];
-  namespace?: CollectionNamespace;
-  models: CollectionItemModel[];
-}): CollectionPickerStatePath => {
-  const effectiveNamespace =
-    PLUGIN_TENANTS.isTenantCollectionId(idPath[0]) &&
-    PLUGIN_TENANTS.SHARED_TENANT_NAMESPACE
-      ? (PLUGIN_TENANTS.SHARED_TENANT_NAMESPACE as CollectionNamespace)
-      : namespace;
-
-  const statePath: PickerState<
-    OmniPickerItem,
-    ListCollectionItemsRequest
-  > = [
-    {
-      selectedItem: {
-        name: "",
-        model: "collection",
-        id: idPath[0],
-        here: ["collection"],
-        below: ["collection"],
-        namespace: effectiveNamespace,
-      },
-    },
-  ];
-
-  idPath.forEach((id, index) => {
-    const { entityId: nextLevelId, model: nextLevelModel } = resolveEntityId(
-      idPath[index + 1],
-    );
-
-    const { entityId, model: entityModel, ...extra } = resolveEntityId(id);
-
-    statePath.push({
-      query: {
-        id: entityId,
-        models: ["collection", ...models],
-        namespace: effectiveNamespace,
-        ...extra,
-      },
-      entity: entityModel,
-      selectedItem: nextLevelId
-        ? {
-            name: "",
-            model: nextLevelModel,
-            id: nextLevelId,
-            here: ["collection"],
-            below: ["collection"],
-            namespace: effectiveNamespace,
-          }
-        : null,
-    });
-  });
-
-  return statePath;
-};
-
-const resolveEntityId = (
-  id: CollectionId,
-): {
-  model: "collection" | "dashboard";
-  entityId: CollectionId;
-} => {
-  if (typeof id === "string" || isNullOrUndefined(id)) {
-    return {
-      entityId: id,
-      model: "collection",
-    };
-  } else {
-    const isDashboard = id < 0;
-
-    return {
-      entityId: Math.abs(id),
-      model: isDashboard ? "dashboard" : "collection",
-    };
-  }
-};
-
 export const isNamespaceRoot = (item: OmniPickerItem): boolean => {
   return PLUGIN_TENANTS.isTenantCollectionId(item.id);
 };
 
 export const shouldDisableItemForSavingModel = (
   item: OmniPickerItem,
-  savingModel?: CollectionPickerOptions["savingModel"],
+  savingModel?: EntityType,
 ): boolean => {
   if (savingModel === "collection") {
     return false;
@@ -215,7 +44,7 @@ export const shouldDisableItemForSavingModel = (
 
 export const getDisabledReasonForSavingModel = (
   item: OmniPickerItem,
-  savingModel?: CollectionPickerOptions["savingModel"],
+  savingModel?: EntityType,
 ): string | undefined => {
   if (!shouldDisableItemForSavingModel(item, savingModel)) {
     return undefined;

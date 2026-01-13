@@ -7,8 +7,7 @@ import type {
 
 import type {
   OmniPickerCollectionItem,
-} from "../../EntityPicker";
-import { Collection } from "react-virtualized";
+} from "../EntityPicker";
 
 export type CollectionItemId = CollectionId | CardId | DashboardId;
 

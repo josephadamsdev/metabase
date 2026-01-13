@@ -1,4 +1,4 @@
-import type { OmniPickerItem } from "metabase/common/components/Pickers/CollectionPicker/types";
+import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import type { DataPickerItem } from "metabase/common/components/Pickers/DataPicker/types";
 import type { MiniPickerTableItem } from "metabase/common/components/Pickers/MiniPicker/types";
 import type { SelectionRange } from "metabase/query_builder/components/NativeQueryEditor/types";

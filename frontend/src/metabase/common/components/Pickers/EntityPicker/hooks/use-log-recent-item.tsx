@@ -1,11 +1,8 @@
 import { useCallback } from "react";
 
 import { useLogRecentItemMutation } from "metabase/api";
-import { isLoggableActivityModel } from "metabase-types/api";
-
 import type { OmniPickerItem } from "metabase/common/components/Pickers";
-import type { DataPickerValueItem } from "../../Pickers/DataPicker";
-import type { MiniPickerPickableItem } from "../../Pickers/MiniPicker/types";
+import { isLoggableActivityModel } from "metabase-types/api";
 
 export const useLogRecentItem = () => {
   const [logRecentItem] = useLogRecentItemMutation();

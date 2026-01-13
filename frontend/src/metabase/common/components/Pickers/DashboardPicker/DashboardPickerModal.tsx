@@ -4,9 +4,9 @@ import type { RecentItem, SearchResult } from "metabase-types/api";
 
 import {
   EntityPickerModal,
-} from "../../EntityPicker";
-
-import { EntityPickerOptions, OmniPickerItem } from "../../EntityPicker";
+ type EntityPickerOptions,
+ type OmniPickerItem,
+} from "../EntityPicker";
 
 export interface DashboardPickerModalProps {
   title?: string;

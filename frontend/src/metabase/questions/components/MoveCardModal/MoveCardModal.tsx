@@ -13,7 +13,7 @@ import {
 } from "metabase/collections/utils";
 import { ConfirmModal } from "metabase/common/components/ConfirmModal";
 import type { OmniPickerCollectionItem } from "metabase/common/components/Pickers/types";
-import { MoveModal } from "metabase/common/components/MoveModal";
+import { MoveModal } from "metabase/common/components/Pickers/MoveModal/MoveModal";
 import { Dashboards } from "metabase/entities/dashboards";
 import { INJECT_RTK_QUERY_QUESTION_VALUE } from "metabase/entities/questions";
 import { useDispatch } from "metabase/lib/redux";
