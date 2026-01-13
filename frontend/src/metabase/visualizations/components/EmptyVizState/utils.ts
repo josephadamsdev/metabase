@@ -207,6 +207,20 @@ const emptyVizConfig: Record<SupportedDisplayType, EmptyVizConfig> = {
       return t`E.g. Count of orders grouped by Customer age`;
     },
   },
+  // FIXME(boxplot): have a proper empty state for boxplot
+  boxplot: {
+    get imgSrc() {
+      return getSubpathSafeUrl(
+        "app/assets/img/empty-states/visualizations/scatter.svg",
+      );
+    },
+    get primaryText() {
+      return t`Then pick a metric and a column to group by.`;
+    },
+    get secondaryText() {
+      return t`E.g. Order total grouped by Product category`;
+    },
+  },
   smartscalar: {
     get imgSrc() {
       return getSubpathSafeUrl(

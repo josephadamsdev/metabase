@@ -261,3 +261,31 @@ export function assertEChartsTooltipNotContain(rows) {
     });
   });
 }
+
+function getBoxPlotContainer(container) {
+  if (container === undefined) {
+    return echartsContainer();
+  }
+  if (typeof container === "number") {
+    return cy.findAllByTestId("chart-container").eq(container);
+  }
+  return container;
+}
+
+export const BoxPlot = {
+  getContainer: getBoxPlotContainer,
+
+  getBoxes(container) {
+    return getBoxPlotContainer(container).find(
+      'path[fill-opacity="0.15"][stroke]',
+    );
+  },
+
+  getPoints(container) {
+    return getBoxPlotContainer(container).find(`path[d="${CIRCLE_PATH}"]`);
+  },
+
+  getMeanMarkers(container) {
+    return getBoxPlotContainer(container).find('path[symbol="diamond"]');
+  },
+};

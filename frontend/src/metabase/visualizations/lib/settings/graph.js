@@ -6,6 +6,7 @@ import {
   getMaxDimensionsSupported,
   getMaxMetricsSupported,
 } from "metabase/visualizations";
+import { ChartSettingEnumToggle } from "metabase/visualizations/components/settings/ChartSettingEnumToggle";
 import { ChartSettingMaxCategories } from "metabase/visualizations/components/settings/ChartSettingMaxCategories";
 import { ChartSettingSeriesOrder } from "metabase/visualizations/components/settings/ChartSettingSeriesOrder";
 import { dimensionIsNumeric } from "metabase/visualizations/lib/numeric";
@@ -14,7 +15,11 @@ import { seriesSetting } from "metabase/visualizations/lib/settings/series";
 import { getOptionFromColumn } from "metabase/visualizations/lib/settings/utils";
 import { getBreakoutCardinality } from "metabase/visualizations/lib/settings/validation";
 import { dimensionIsTimeseries } from "metabase/visualizations/lib/timeseries";
-import { MAX_SERIES, columnsAreValid } from "metabase/visualizations/lib/utils";
+import {
+  MAX_SERIES,
+  columnsAreValid,
+  getColumnCardinality,
+} from "metabase/visualizations/lib/utils";
 import {
   STACKABLE_SERIES_DISPLAY_TYPES,
   getAreDimensionsAndMetricsValid,
@@ -49,7 +54,11 @@ import {
   isYAxisUnpinFromZeroValid,
 } from "metabase/visualizations/shared/settings/cartesian-chart";
 import { getColumnKey } from "metabase-lib/v1/queries/utils/column-key";
-import { isNumeric } from "metabase-lib/v1/types/utils/isa";
+import {
+  isDimension,
+  isMetric,
+  isNumeric,
+} from "metabase-lib/v1/types/utils/isa";
 
 export const getSeriesDisplays = (transformedSeries, settings) => {
   return transformedSeries.map((single) => settings.series(single).display);
@@ -671,7 +680,8 @@ export const GRAPH_AXIS_SETTINGS = {
       "graph.x_axis._is_histogram",
     ],
     isValid: isXAxisScaleValid,
-    getDefault: (series, vizSettings) => getDefaultXAxisScale(vizSettings),
+    getDefault: (series, vizSettings) =>
+      getDefaultXAxisScale(vizSettings, series[0]?.card?.display),
     getProps: (series, vizSettings) => ({
       options: getAvailableXAxisScales(series, vizSettings),
     }),
@@ -958,4 +968,346 @@ export const GRAPH_AXIS_SETTINGS = {
   },
   // DEPRECATED" replaced with "label" series setting
   "graph.series_labels": {},
+};
+
+export const BOXPLOT_SETTINGS = {
+  "boxplot.whisker_type": {
+    get section() {
+      return t`Display`;
+    },
+    get title() {
+      return t`Whiskers extend to`;
+    },
+    widget: "radio",
+    default: "tukey",
+    props: {
+      get options() {
+        return [
+          { name: t`1.5 × IQR (Tukey)`, value: "tukey" },
+          { name: t`Min/Max`, value: "min-max" },
+        ];
+      },
+    },
+  },
+  "boxplot.points_mode": {
+    get section() {
+      return t`Display`;
+    },
+    get title() {
+      return t`Show points`;
+    },
+    widget: "radio",
+    default: "outliers",
+    getDefault: (_series, settings) => {
+      return settings["boxplot.whisker_type"] === "min-max"
+        ? "none"
+        : "outliers";
+    },
+    getProps: (_series, settings) => {
+      const isMinMax = settings["boxplot.whisker_type"] === "min-max";
+      const options = [
+        { name: t`None`, value: "none" },
+        { name: t`Outliers only`, value: "outliers" },
+        { name: t`All points`, value: "all" },
+      ].filter((opt) => !isMinMax || opt.value !== "outliers");
+      return { options };
+    },
+    readDependencies: ["boxplot.whisker_type"],
+  },
+  "boxplot.show_mean": {
+    get section() {
+      return t`Display`;
+    },
+    get title() {
+      return t`Show mean`;
+    },
+    widget: "toggle",
+    default: true,
+    inline: true,
+  },
+  "graph.show_values": {
+    get section() {
+      return t`Display`;
+    },
+    get title() {
+      return t`Show values on data points`;
+    },
+    widget: "toggle",
+    default: false,
+    inline: true,
+    marginBottom: "1rem",
+  },
+  "boxplot.show_values_mode": {
+    get section() {
+      return t`Display`;
+    },
+    get title() {
+      return t`Values to display`;
+    },
+    widget: "segmentedControl",
+    default: "median",
+    getHidden: (_series, vizSettings) => !vizSettings["graph.show_values"],
+    props: {
+      options: [
+        {
+          get name() {
+            return t`Median only`;
+          },
+          value: "median",
+        },
+        {
+          get name() {
+            return t`All`;
+          },
+          value: "all",
+        },
+      ],
+    },
+    readDependencies: ["graph.show_values"],
+  },
+  "graph.label_value_frequency": {
+    get section() {
+      return t`Display`;
+    },
+    get title() {
+      return t`Hide overlapping labels`;
+    },
+    widget: ChartSettingEnumToggle,
+    default: "fit",
+    inline: true,
+    getHidden: (_series, vizSettings) => !vizSettings["graph.show_values"],
+    props: {
+      checkedValue: "fit",
+      uncheckedValue: "all",
+    },
+    readDependencies: ["graph.show_values"],
+  },
+  "graph.label_value_formatting": {
+    get section() {
+      return t`Display`;
+    },
+    get title() {
+      return t`Auto formatting`;
+    },
+    widget: "segmentedControl",
+    default: "compact",
+    getHidden: (_series, vizSettings) => !vizSettings["graph.show_values"],
+    props: {
+      options: [
+        {
+          get name() {
+            return t`Compact`;
+          },
+          value: "compact",
+        },
+        {
+          get name() {
+            return t`Full`;
+          },
+          value: "full",
+        },
+      ],
+    },
+    readDependencies: ["graph.show_values"],
+  },
+};
+
+const MAX_BOXPLOT_CATEGORIES = 50;
+
+function getBoxPlotDimensionScore(data, colIndex) {
+  const { cols, rows } = data;
+  const col = cols[colIndex];
+
+  const isTemporal = dimensionIsTimeseries(data, colIndex);
+  const hasBinning = col.binning_info != null;
+
+  if (isTemporal) {
+    return 3;
+  }
+  if (hasBinning) {
+    return 1;
+  }
+  return 2;
+}
+
+function computeBoxPlotDefaultColumns(rawSeries) {
+  const data = rawSeries[0]?.data;
+  const { cols, rows } = data ?? {};
+
+  if (!cols || !rows) {
+    return { dimensions: [null], metrics: [null] };
+  }
+
+  const dimensionCols = cols.filter(
+    col => isDimension(col) && !isMetric(col),
+  );
+  const metricCols = cols.filter(col => isMetric(col));
+
+  if (dimensionCols.length === 0 || metricCols.length === 0) {
+    return { dimensions: [null], metrics: [null] };
+  }
+
+  let bestIdealDimension = null;
+  let bestIdealScore = -1;
+  let bestFallbackDimension = null;
+  let bestFallbackScore = -1;
+
+  for (const col of dimensionCols) {
+    const colIndex = cols.indexOf(col);
+    const cardinality = getColumnCardinality(cols, rows, colIndex);
+    const isUnaggregated = cardinality < rows.length;
+    const hasReasonableCategories = cardinality > 0 && cardinality <= MAX_BOXPLOT_CATEGORIES;
+    const typeScore = getBoxPlotDimensionScore(data, colIndex);
+
+    if (isUnaggregated && hasReasonableCategories) {
+      if (typeScore > bestIdealScore) {
+        bestIdealScore = typeScore;
+        bestIdealDimension = col;
+      }
+    }
+
+    if (typeScore > bestFallbackScore) {
+      bestFallbackScore = typeScore;
+      bestFallbackDimension = col;
+    }
+  }
+
+  const selectedDimension = bestIdealDimension ?? bestFallbackDimension;
+
+  return {
+    dimensions: selectedDimension ? [selectedDimension.name] : [null],
+    metrics: [metricCols[0].name],
+  };
+}
+
+function getBoxPlotDefaultDimensions(rawSeries, settings) {
+  const mainSeriesColumns = rawSeries[0]?.data?.cols;
+  if (!mainSeriesColumns) {
+    return [null];
+  }
+
+  const prevDimensions = (settings["graph.dimensions"] ?? [])
+    .filter(name => name != null)
+    .filter(name => mainSeriesColumns.some(col => col.name === name && isDimension(col)));
+
+  const computedDefaults = computeBoxPlotDefaultColumns(rawSeries);
+
+  if (prevDimensions.length > 0 && computedDefaults.dimensions[0] == null) {
+    return prevDimensions.slice(0, 1);
+  }
+
+  if (prevDimensions.length > 0) {
+    return prevDimensions.slice(0, 1);
+  }
+
+  return computedDefaults.dimensions;
+}
+
+function getBoxPlotDefaultMetrics(rawSeries, settings) {
+  const mainSeriesColumns = rawSeries[0]?.data?.cols;
+  if (!mainSeriesColumns) {
+    return [null];
+  }
+
+  const prevMetrics = (settings["graph.metrics"] ?? [])
+    .filter(name => name != null)
+    .filter(name => mainSeriesColumns.some(col => col.name === name && isMetric(col)));
+
+  const computedDefaults = computeBoxPlotDefaultColumns(rawSeries);
+
+  if (prevMetrics.length > 0 && computedDefaults.metrics[0] == null) {
+    return prevMetrics.slice(0, 1);
+  }
+
+  if (prevMetrics.length > 0) {
+    return prevMetrics.slice(0, 1);
+  }
+
+  return computedDefaults.metrics;
+}
+
+export const BOXPLOT_DATA_SETTINGS = {
+  ...columnSettings({
+    getColumns: ([{ data: { cols } }]) => cols,
+    hidden: true,
+  }),
+  "graph.dimensions": {
+    get section() {
+      return t`Data`;
+    },
+    get title() {
+      return t`X-axis`;
+    },
+    widget: "fields",
+    isValid: (series, vizSettings) => {
+      const dimensions = vizSettings["graph.dimensions"] ?? [];
+      if (dimensions.length === 0) {
+        const defaultDimensions = getBoxPlotDefaultDimensions(series, vizSettings);
+        return defaultDimensions.length === 0 || defaultDimensions[0] == null;
+      }
+      const validDimensions = dimensions.filter(d => d != null);
+      if (validDimensions.length > 1) {
+        return false;
+      }
+      return columnsAreValid(dimensions, series[0]?.data, isDimension);
+    },
+    getDefault: (series, vizSettings) => getBoxPlotDefaultDimensions(series, vizSettings),
+    persistDefault: true,
+    getProps: ([{ data }]) => {
+      const options = data.cols
+        .filter(col => isDimension(col) && !isMetric(col))
+        .map(getOptionFromColumn);
+      return {
+        options,
+        addAnother: null,
+        columns: data.cols,
+        fieldSettingWidgets: [],
+        showColumnSettingForIndicies: [0],
+      };
+    },
+    writeDependencies: ["graph.metrics"],
+    dashboard: false,
+    useRawSeries: true,
+  },
+  "graph.metrics": {
+    get section() {
+      return t`Data`;
+    },
+    get title() {
+      return t`Y-axis`;
+    },
+    widget: "fields",
+    isValid: (series, vizSettings) => {
+      const metrics = vizSettings["graph.metrics"] ?? [];
+      if (metrics.length === 0) {
+        const defaultMetrics = getBoxPlotDefaultMetrics(series, vizSettings);
+        return defaultMetrics.length === 0 || defaultMetrics[0] == null;
+      }
+      const validMetrics = metrics.filter(m => m != null);
+      if (validMetrics.length > 1) {
+        return false;
+      }
+      return columnsAreValid(metrics, series[0]?.data, isMetric);
+    },
+    getDefault: (series, vizSettings) => getBoxPlotDefaultMetrics(series, vizSettings),
+    persistDefault: true,
+    getProps: ([{ data }], vizSettings) => {
+      const options = data.cols
+        .filter(col => isMetric(col))
+        .map(getOptionFromColumn);
+      return {
+        options,
+        addAnother: null,
+        columns: data.cols,
+        showColumnSetting: true,
+        showColorPicker: true,
+        colors: vizSettings["series_settings.colors"],
+      };
+    },
+    readDependencies: ["series_settings.colors"],
+    writeDependencies: ["graph.dimensions"],
+    dashboard: false,
+    useRawSeries: true,
+  },
+  ...seriesSetting(),
 };

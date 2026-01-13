@@ -4,12 +4,14 @@ import type { AxisBaseOptionCommon } from "echarts/types/src/coord/axisCommonTyp
 import { parseNumberValue } from "metabase/lib/number";
 import { CHART_STYLE } from "metabase/visualizations/echarts/cartesian/constants/style";
 import type {
+  AxisFormatter,
   BaseCartesianChartModel,
   NumericAxisScaleTransforms,
   NumericXAxisModel,
   TimeSeriesXAxisModel,
   YAxisModel,
 } from "metabase/visualizations/echarts/cartesian/model/types";
+import type { DatasetColumn } from "metabase-types/api";
 import type {
   ComputedVisualizationSettings,
   RenderingContext,
@@ -108,7 +110,7 @@ export const getDimensionTicksDefaultOption = (
 };
 
 const getHistogramTicksOptions = (
-  chartModel: BaseCartesianChartModel,
+  datasetLength: number,
   settings: ComputedVisualizationSettings,
   chartMeasurements: ChartMeasurements,
   { theme }: RenderingContext,
@@ -119,8 +121,7 @@ const getHistogramTicksOptions = (
     return {};
   }
 
-  const histogramDimensionWidth =
-    chartMeasurements.boundaryWidth / chartModel.transformedDataset.length;
+  const histogramDimensionWidth = chartMeasurements.boundaryWidth / datasetLength;
   const options = { showMinLabel: false, showMaxLabel: true };
 
   if (settings["graph.x_axis.axis_enabled"] === "rotate-45") {
@@ -218,7 +219,11 @@ export const buildDimensionAxis = (
   }
 
   return buildCategoricalDimensionAxis(
-    chartModel,
+    {
+      formatter: chartModel.xAxisModel.formatter,
+      column: chartModel.dimensionModel.column,
+      datasetLength: chartModel.transformedDataset.length,
+    },
     settings,
     chartMeasurements,
     renderingContext,
@@ -310,17 +315,18 @@ export const buildTimeSeriesDimensionAxis = (
   };
 };
 
+interface CategoricalAxisParams {
+  formatter: AxisFormatter;
+  column: DatasetColumn | undefined;
+  datasetLength: number;
+}
+
 export const buildCategoricalDimensionAxis = (
-  chartModel: BaseCartesianChartModel,
+  { formatter, column, datasetLength }: CategoricalAxisParams,
   originalSettings: ComputedVisualizationSettings,
   chartMeasurements: ChartMeasurements,
   renderingContext: RenderingContext,
 ): XAXisOption => {
-  const {
-    xAxisModel: { formatter },
-    dimensionModel: { column },
-  } = chartModel;
-
   const autoAxisEnabled = chartMeasurements.axisEnabledSetting;
   const settings: ComputedVisualizationSettings = {
     ...originalSettings,
@@ -338,7 +344,7 @@ export const buildCategoricalDimensionAxis = (
       margin: CHART_STYLE.axisTicksMarginX,
       ...getDimensionTicksDefaultOption(settings, renderingContext),
       ...getHistogramTicksOptions(
-        chartModel,
+        datasetLength,
         settings,
         chartMeasurements,
         renderingContext,
@@ -346,7 +352,7 @@ export const buildCategoricalDimensionAxis = (
       interval: () => true,
       formatter: (value: string) => {
         const numberValue = parseNumberValue(value);
-        if (isNumericBaseType(column) && numberValue !== null) {
+        if (column && isNumericBaseType(column) && numberValue !== null) {
           return ` ${formatter(numberValue)} `;
         }
 
