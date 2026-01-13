@@ -61,10 +61,10 @@ describe("CreateMenu", () => {
     expect(
       screen.getAllByRole("menuitem").map((item) => item.textContent),
     ).toEqual([
-      "Publish a table",
+      "Published table",
       "Metric",
-      "New snippet",
-      "New snippet folder",
+      "Snippet",
+      "Snippet folder",
     ]);
   });
 });
