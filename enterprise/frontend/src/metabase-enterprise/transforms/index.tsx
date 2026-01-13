@@ -4,7 +4,6 @@ import { useGetTransformQuery } from "metabase-enterprise/api";
 import { Transforms } from "metabase-enterprise/entities/transforms";
 import { hasPremiumFeature } from "metabase-enterprise/settings";
 
-import { TransformPicker } from "./components/TransformPicker";
 import { getDataStudioTransformRoutes } from "./routes";
 
 /**
@@ -17,7 +16,6 @@ export function initializePlugin() {
     PLUGIN_TRANSFORMS.canAccessTransforms = getUserIsAdmin;
     PLUGIN_TRANSFORMS.getDataStudioTransformRoutes =
       getDataStudioTransformRoutes;
-    PLUGIN_TRANSFORMS.TransformPicker = TransformPicker;
     PLUGIN_TRANSFORMS.useGetTransformQuery = useGetTransformQuery;
   }
 }

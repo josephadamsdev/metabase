@@ -33,9 +33,9 @@ export const EmbeddingHubXrayPickerModal = ({
       onChange={handleTableSelect}
       onClose={onClose}
       options={{
-        showLibrary: false,
-        showRootCollection: false,
-        showPersonalCollections: false,
+        hasLibrary: false,
+        hasRootCollection: false,
+        hasPersonalCollections: false,
       }}
     />
   );

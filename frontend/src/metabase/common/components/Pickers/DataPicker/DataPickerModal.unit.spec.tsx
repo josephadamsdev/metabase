@@ -40,7 +40,7 @@ function setup({
     <DataPickerModal
       title={title}
       value={value}
-      databaseId={databaseId}
+      onlyDatabaseId={databaseId}
       onChange={onChange}
       onClose={onClose}
     />,

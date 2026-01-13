@@ -102,7 +102,7 @@ export function TableSelector({
         <DataPickerModal
           title={t`Pick a table`}
           value={getDataPickerValue(table)}
-          databaseId={database}
+          onlyDatabaseId={database}
           onChange={handleChange}
           onClose={close}
           shouldDisableItem={shouldDisableItem}

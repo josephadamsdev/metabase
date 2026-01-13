@@ -22,7 +22,7 @@ export const CollectionItemList = ({
   } = useListCollectionItemsQuery({
     id: !parentItem.id ? "root" : parentItem.id,
     models: getValidCollectionItemModels(models),
-    include_can_run_adhoc_query: true,
+    include_can_run_adhoc_query: true, // TODO: should this be conditional?
     namespace: "namespace" in parentItem && !!parentItem.namespace ? parentItem.namespace : undefined,
   });
 

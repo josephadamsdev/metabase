@@ -36,7 +36,6 @@ export type TransformsPlugin = {
   isEnabled: boolean;
   canAccessTransforms: (state: State) => boolean;
   getDataStudioTransformRoutes(): ReactNode;
-  TransformPicker: ComponentType<TransformPickerProps>;
   useGetTransformQuery: UseQuery<
     QueryDefinition<TransformId, BaseQueryFn, TagType, Transform>
   >;
@@ -144,7 +143,6 @@ const getDefaultPluginTransforms = (): TransformsPlugin => ({
   isEnabled: false,
   canAccessTransforms: () => false,
   getDataStudioTransformRoutes: () => null,
-  TransformPicker: PluginPlaceholder,
   useGetTransformQuery:
     (() => []) as unknown as TransformsPlugin["useGetTransformQuery"],
 });

@@ -6,8 +6,8 @@ import type { OmniPickerItem } from "metabase/common/components/Pickers";
 import {
   type DataPickerItem,
   DataPickerModal,
-  createShouldShowItem,
   getDataPickerValue,
+  shouldDisableItemNotInDb,
 } from "metabase/common/components/Pickers/DataPicker";
 import { MiniPicker } from "metabase/common/components/Pickers/MiniPicker";
 import type {
@@ -191,16 +191,17 @@ function ModernDataPicker({
   const [focusPicker, setFocusPicker] = useState(false);
 
   const shouldHide = useMemo(() => {
-    const shouldShow = !canChangeDatabase
-      ? createShouldShowItem(modelList, databaseId)
-      : () => true;
+    const shouldDisableBasedOnDb = !canChangeDatabase
+      ? shouldDisableItemNotInDb(databaseId)
+      : () => false;
 
     return (
       item: MiniPickerItem | QueryEditorDatabasePickerItem | unknown,
     ): item is MiniPickerPickableItem => {
       return Boolean(
-        !shouldShow(item as DataPickerItem) ||
-          shouldDisableItem?.(item as DataPickerItem) ||
+        // FIXME: eww gross need to normalize db ids in minipicker
+        shouldDisableBasedOnDb({ ...item, database_id: item.db_id ?? item.dbId }) ||
+          shouldDisableItem?.(item) ||
           (isObjectWithModel(item) &&
             item.model === "database" &&
             shouldDisableDatabase?.(item as QueryEditorDatabasePickerItem)),
@@ -209,26 +210,9 @@ function ModernDataPicker({
   }, [
     databaseId,
     canChangeDatabase,
-    modelList,
     shouldDisableItem,
     shouldDisableDatabase,
   ]);
-
-  const isInDisabledDb = useCallback((item: OmniPickerItem) => {
-    console.log({ item })
-    if (canChangeDatabase) {
-      return false;
-    }
-
-    if (item.model === "database" && item.id !== databaseId) {
-      return true;
-    }
-
-    if (("db_id" in item) && item.db_id !== databaseId) {
-      return true;
-    }
-    return false;
-  }, [canChangeDatabase, databaseId]);
 
   return (
     <>
@@ -256,11 +240,9 @@ function ModernDataPicker({
         <DataPickerModal
           title={title}
           value={tableValue}
-          databaseId={canChangeDatabase ? undefined : databaseId}
+          onlyDatabaseId={canChangeDatabase ? undefined : databaseId}
           models={modelList}
-          onChange={(i) => {
-            onChange(i);
-          }}
+          onChange={onChange}
           onClose={() => {
             setIsBrowsing(false);
             setIsOpened(false);
@@ -273,6 +255,7 @@ function ModernDataPicker({
                   shouldDisableDatabase?.(i)),
             );
           }}
+          // searchQuery={dataSourceSearchQuery} ?
         />
       )}
       {isOpened || !table ? (

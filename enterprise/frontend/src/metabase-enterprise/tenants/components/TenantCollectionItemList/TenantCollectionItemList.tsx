@@ -1,5 +1,5 @@
 import { useListCollectionItemsQuery } from "metabase/api";
-import { ItemList } from "metabase/common/components/Pickers";
+import { ItemList } from "metabase/common/components/Pickers/EntityPicker/components";
 
 export const TenantCollectionItemList = ({
   pathIndex,

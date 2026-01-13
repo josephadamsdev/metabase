@@ -1,11 +1,8 @@
-import type { QuestionPickerItem } from "metabase/common/components/Pickers/QuestionPicker";
-import type { TablePickerItem } from "metabase/common/components/Pickers/TablePicker";
-import type { TransformPickerItem } from "metabase/plugins";
+import type { OmniPickerItem } from "metabase/common/components/Pickers/EntityPicker/types";
 
-export type EntryPickerItem =
-  | TablePickerItem
-  | QuestionPickerItem
-  | TransformPickerItem;
+export type EntryPickerItem = OmniPickerItem & {
+  model: "question" | "model" | "metric" | "table" | "transform" ;
+}
 
 export type EntryPickerItemId = EntryPickerItem["id"];
 

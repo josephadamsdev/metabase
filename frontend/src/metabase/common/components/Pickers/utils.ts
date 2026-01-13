@@ -1,8 +1,6 @@
 import { t } from "ttag";
 
-import { PERSONAL_COLLECTIONS } from "metabase/entities/collections/constants";
 import type { EntityType } from "metabase/entities/containers/rtk-query/types/entities";
-import { isNullOrUndefined } from "metabase/lib/types";
 import { PLUGIN_TENANTS } from "metabase/plugins";
 import type {
   CollectionId,
@@ -60,6 +58,9 @@ export const getDisabledReasonForSavingModel = (
   return t`Items cannot be saved to this collection.`;
 };
 
+/**
+ * check if a card can be used as the starting point for a new query
+ */
 export const canCollectionCardBeUsed = (
   item: CollectionItem | OmniPickerItem,
 ): boolean => {

@@ -15,11 +15,14 @@ import type {
 const canSelectItem = (
   item: OmniPickerItem | null,
 ): item is QuestionPickerValueItem => {
-  return (
+  return !!(
     item != null &&
-    (item.model === "card" ||
+    item.id &&
+    (
+      item.model === "card" ||
       item.model === "dataset" ||
-      item.model === "metric")
+      item.model === "metric"
+    )
   );
 };
 

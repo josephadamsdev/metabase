@@ -7,7 +7,7 @@ export type QuestionPickerValueModel = Extract<
   "card" | "dataset" | "metric"
 >;
 
-export type QuestionPickerValueItem = Pick<OmniPickerItem, "id" | "model"> & {
+export type QuestionPickerValueItem = Pick<OmniPickerItem, "id" | "model" | "name"> & {
   id: CardId;
   model: QuestionPickerValueModel;
 };

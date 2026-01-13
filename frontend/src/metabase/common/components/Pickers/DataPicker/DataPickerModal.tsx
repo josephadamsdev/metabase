@@ -18,19 +18,16 @@ import {
   isDataPickerValue
 } from "./types";
 import {
-  createShouldShowItem,
+  shouldDisableItemNotInDb,
 } from "./utils";
 
 interface Props {
-  /**
-   * Limit selection to a particular database
-   */
-  databaseId?: DatabaseId;
   title: string;
   value: DataPickerValue | undefined;
   models?: DataPickerValue["model"][];
   onChange: (value: TableId) => void;
   onClose: () => void;
+  onlyDatabaseId?: DatabaseId;
   shouldDisableItem?: (
     item: OmniPickerItem,
   ) => boolean;
@@ -46,11 +43,11 @@ const QUESTION_PICKER_MODELS: DataPickerValue["model"][] = [
 const RECENTS_CONTEXT: RecentContexts[] = ["selections"];
 
 export const DataPickerModal = ({
-  databaseId,
   title,
   value,
   onChange,
   onClose,
+  onlyDatabaseId,
   shouldDisableItem,
   options: passedOptions,
   models: passedModels = QUESTION_PICKER_MODELS,
@@ -66,18 +63,18 @@ export const DataPickerModal = ({
   );
 
   const searchParams = useMemo(() => {
-    const tableParams = databaseId ? { table_db_id: databaseId } : undefined;
+    const tableParams = onlyDatabaseId ? { table_db_id: onlyDatabaseId } : undefined;
     return {
       include_dashboard_questions: true,
       ...tableParams,
     };
-  }, [databaseId]);
+  }, [onlyDatabaseId]);
 
   const shouldDisable = useMemo(() => {
-    const shouldShow = createShouldShowItem(models, databaseId);
+    const shouldDisableFn = shouldDisableItemNotInDb(onlyDatabaseId);
 
-    return (i: OmniPickerItem) => !shouldShow(i) || Boolean(shouldDisableItem && shouldDisableItem(i));
-  }, [databaseId, models, shouldDisableItem]);
+    return (i: OmniPickerItem) => shouldDisableFn(i) || Boolean(shouldDisableItem && shouldDisableItem(i));
+  }, [onlyDatabaseId, shouldDisableItem]);
 
   const handleItemSelect = useCallback(
     (item: OmniPickerItem) => {

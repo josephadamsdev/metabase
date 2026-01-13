@@ -1,10 +1,10 @@
+import { isSchema } from "yup";
+
 import { canCollectionCardBeUsed } from "metabase/common/components/Pickers/utils";
 import { isNullOrUndefined } from "metabase/lib/types";
 import * as Lib from "metabase-lib";
 import { getSchemaName } from "metabase-lib/v1/metadata/utils/schema";
 import type {
-  CollectionItem,
-  CollectionItemModel,
   DatabaseId,
 } from "metabase-types/api";
 
@@ -52,63 +52,31 @@ export const getDataPickerValue = (
   };
 };
 
-export const createShouldShowItem = (
-  models: DataPickerValue["model"][],
+/**
+ * This is used to disable cards and tables that are not
+ * in the specified database.
+ */
+export const shouldDisableItemNotInDb = (
   databaseId?: DatabaseId,
-) => {
-  return (
-    item: OmniPickerItem,
-  ) => {
-    if (item.model === "collection") {
-      if (item.id === "root") {
-        return true;
-      }
+) => (item: OmniPickerItem): boolean => {
+  if (!databaseId) {
+    return false;
+  }
 
-      const below = item.below ?? [];
-      const here = item.here ?? [];
-      const contents = [...below, ...here];
-      const hasCards = models.some((model: DataPickerValue["model"]) =>
-        contents.includes(model as CollectionItemModel),
-      );
+  if (item.model === "database") {
+    return item.id !== databaseId;
+  }
 
-      return hasCards;
-    }
+  if (isTableItem(item) || isSchemaItem(item)) {
+    return item.database_id !== databaseId;
+  }
 
-    if (!isNullOrUndefined(databaseId) && item.model === "database") {
-      return item.id === databaseId;
-    }
+  if (isQuestionItem(item)) {
+    return (
+      canCollectionCardBeUsed(item) &&
+      item.database_id !== databaseId
+    );
+  }
 
-    if (isTableItem(item)) {
-      console.log({ item, databaseId })
-      return isNullOrUndefined(databaseId) || item.database_id === databaseId;
-    }
-
-    if (isSchemaItem(item)) {
-      return isNullOrUndefined(databaseId) || item.database_id === databaseId;
-    }
-
-    const hasNoDb =
-      isNullOrUndefined(databaseId) ||
-      !hasDatabaseId(item) ||
-      isNullOrUndefined(item.database_id);
-
-    if (isQuestionItem(item)) {
-      return (
-        canCollectionCardBeUsed(item) &&
-        (hasNoDb || item.database_id === databaseId)
-      );
-    }
-
-    if (hasNoDb && models.includes(item.model)) {
-      return true;
-    }
-
-    return item.database_id === databaseId;
-  };
-};
-
-const hasDatabaseId = (
-  value: OmniPickerItem,
-): value is Pick<CollectionItem, "database_id"> => {
-  return typeof value === "object" && value != null && "database_id" in value;
+   return false;
 };
