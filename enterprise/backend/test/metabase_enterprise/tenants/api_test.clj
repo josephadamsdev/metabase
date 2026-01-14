@@ -641,7 +641,7 @@
 
 (deftest shared-tenant-collections-appear-in-trash-test
   (testing "GET /api/collection/:id/items for trash collection"
-    (testing "archived collections with shared-tenant-collection and tenant-specific namespaces appear in trash"
+    (testing "archived collections with shared-tenant-collection namespace appear in trash"
       (mt/with-premium-features #{:tenants}
         (mt/with-temporary-setting-values [use-tenants true]
           (mt/with-temp [:model/Collection {normal-id :id}     {:name "Normal Collection"}

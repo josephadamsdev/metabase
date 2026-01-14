@@ -86,7 +86,7 @@
   [tenant-id :- ms/PositiveInt
    {:keys [is_active] :as tenant} :- UpdateTenantArguments]
   (t2/with-transaction [_cn]
-    (collection/with-allow-archive-tenant-collections
+    (collection/with-allow-modifying-tenant-root-collections
       (let [tenant-before-update (t2/select-one :model/Tenant tenant-id)
             _                    (t2/update! :model/Tenant {:id tenant-id} tenant)
             tenant-after-update  (t2/select-one :model/Tenant tenant-id)]

@@ -75,6 +75,10 @@
   "The value of the `:type` field for collections that only allow metrics."
   "library-metrics")
 
+(def ^:constant tenant-specific-root-collection-type
+  "The value of the `:type` field for root collections that belong to a single tenant"
+  "tenant-specific-root-collection")
+
 (def transforms-ns
   "Namespace for transforms"
   :transforms)
@@ -1449,13 +1453,15 @@
      (cons (perms/collection-readwrite-path collection)
            (map perms/collection-readwrite-path descendant-ids)))))
 
-(def ^:dynamic *allow-archiving-tenant-collections?* false)
+(def ^:dynamic *allow-modifying-tenant-root-collections?*
+  "We archive tenant root collections only when the tenant is archived."
+  false)
 
-(defmacro with-allow-archive-tenant-collections
+(defmacro with-allow-modifying-tenant-root-collections
   "Usually we don't allow archiving tenant specific root collections, just like personal collections. But
   if a tenant is deactivated, we should allow archiving them."
   [& body]
-  `(binding [*allow-archiving-tenant-collections?* true]
+  `(binding [*allow-modifying-tenant-root-collections?* true]
      (do ~@body)))
 
 (mu/defn archive-collection!
@@ -1466,8 +1472,8 @@
     @api/*current-user-permissions-set*
     (perms-for-archiving collection)))
   (api/check-400
-   (or *allow-archiving-tenant-collections?*
-       (not= (:type collection) "tenant-specific-root-collection")))
+   (or *allow-modifying-tenant-root-collections?*
+       (not= (:type collection) tenant-specific-root-collection-type)))
   (t2/with-transaction [_conn]
     (let [archive-operation-id    (str (random-uuid))
           affected-collection-ids (cons (u/the-id collection)
@@ -1584,7 +1590,7 @@
       (throw (ex-info "Cannot `move-collection!` into the Trash. Call `archive-collection!` instead."
                       {:collection collection
                        :new-location new-location})))
-    (when (= (:type collection) "tenant-specific-root-collection")
+    (when (= (:type collection) tenant-specific-root-collection-type)
       (throw (ex-info "Can't move a tenant collection" {:status-code 400})))
     ;; first move this Collection
     (log/infof "Moving Collection %s and its descendants from %s to %s"
@@ -1813,7 +1819,8 @@
     ;; VARIOUS CHECKS BEFORE DOING ANYTHING:
     ;; (1) if this is a personal Collection, check that the 'propsed' changes are allowed
     (when (or (:personal_owner_id collection-before-updates)
-              (= (:type collection-before-updates) "tenant-specific-collection"))
+              (and (not *allow-modifying-tenant-root-collections?*)
+                   (= (:type collection-before-updates) tenant-specific-root-collection-type)))
       (check-changes-allowed-for-protected-collection collection-before-updates collection-updates))
     ;; (2) make sure the location is valid if we're changing it
     (assert-valid-location collection-updates)
