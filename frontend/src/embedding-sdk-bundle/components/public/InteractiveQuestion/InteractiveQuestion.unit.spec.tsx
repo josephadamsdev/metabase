@@ -1,3 +1,5 @@
+import userEvent from "@testing-library/user-event";
+
 import { setupEnterpriseOnlyPlugin } from "__support__/enterprise";
 import {
   setupAlertsEndpoints,
@@ -6,7 +8,9 @@ import {
   setupCardQueryMetadataEndpoint,
   setupCollectionByIdEndpoint,
   setupDatabaseEndpoints,
+  setupDatabaseListEndpoint,
   setupNotificationChannelsEndpoints,
+  setupSearchEndpoints,
   setupTableEndpoints,
 } from "__support__/server-mocks";
 import {
@@ -134,6 +138,7 @@ const setup = async ({
     card,
     createMockCardQueryMetadata({
       databases: [TEST_DB],
+      tables: [TEST_TABLE],
     }),
   );
   setupAlertsEndpoints(card, []);
@@ -144,6 +149,13 @@ const setup = async ({
   setupCollectionByIdEndpoint({
     collections: [TEST_COLLECTION],
   });
+
+  /**
+   * These endpoints are used in query editor, we don't care about their values,
+   * we just need to mock them to not fail fetch-mock's unmocked responses error.
+   */
+  setupSearchEndpoints([]);
+  setupDatabaseListEndpoint([]);
 
   renderWithSDKProviders(
     <InteractiveQuestion
@@ -397,5 +409,38 @@ describe("InteractiveQuestion", () => {
         ).not.toBeInTheDocument();
       });
     });
+  });
+
+  it("should not show alerts and downloads buttons when editing the question", async () => {
+    await setup({
+      withDownloads: true,
+      withAlerts: true,
+      isEmailSetup: true,
+      canManageSubscriptions: true,
+      enterprisePlugins: ["sdk_notifications"],
+    });
+
+    // Both buttons are visible in view mode
+    expect(screen.queryByRole("button", { name: "Alerts" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Download results" }),
+    ).toBeVisible();
+
+    expect(
+      screen.queryByRole("button", { name: "Back" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit question" }),
+    );
+
+    // This button only shows on edit mode
+    expect(screen.queryByRole("button", { name: "Back" })).toBeVisible();
+    // Both buttons are hidden in edit mode
+    expect(
+      screen.queryByRole("button", { name: "Alerts" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Download results" }),
+    ).not.toBeInTheDocument();
   });
 });
