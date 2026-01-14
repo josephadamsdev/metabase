@@ -1,3 +1,5 @@
+import userEvent from "@testing-library/user-event";
+
 import { setupEnterpriseOnlyPlugin } from "__support__/enterprise";
 import {
   setupAlertsEndpoints,
@@ -8,7 +10,10 @@ import {
   setupDatabaseEndpoints,
   setupNotificationChannelsEndpoints,
   setupTableEndpoints,
+  setupUserRecipientsEndpoint,
 } from "__support__/server-mocks";
+import { setupWebhookChannelsEndpoint } from "__support__/server-mocks/channel";
+import { setupListNotificationEndpoints } from "__support__/server-mocks/notification";
 import {
   mockGetBoundingClientRect,
   screen,
@@ -32,6 +37,7 @@ import {
   createMockTokenFeatures,
   createMockUser,
 } from "metabase-types/api/mocks";
+import { createMockNotification } from "metabase-types/api/mocks/notification";
 
 import { InteractiveQuestion } from "./InteractiveQuestion";
 
@@ -64,6 +70,7 @@ interface SetupOpts {
   canManageSubscriptions?: boolean;
   isSuperuser?: boolean;
   isModel?: boolean;
+  notifications?: ReturnType<typeof createMockNotification>[];
   collectionType?: CollectionType;
   tokenFeatures?: Partial<TokenFeatures>;
   enterprisePlugins?: Parameters<typeof setupEnterpriseOnlyPlugin>[0][];
@@ -79,6 +86,7 @@ const setup = async ({
   canManageSubscriptions = true,
   isSuperuser = true,
   isModel = false,
+  notifications = [],
   collectionType,
   tokenFeatures,
   enterprisePlugins,
@@ -144,6 +152,14 @@ const setup = async ({
   setupCollectionByIdEndpoint({
     collections: [TEST_COLLECTION],
   });
+
+  setupListNotificationEndpoints({ card_id: card.id }, notifications);
+  /**
+   * We don't care about these endpoints' results.
+   * We only want to avoid getting fetch-mock's unmocked endpoints error.
+   */
+  setupUserRecipientsEndpoint({ users: [] });
+  setupWebhookChannelsEndpoint([]);
 
   renderWithSDKProviders(
     <InteractiveQuestion
@@ -396,6 +412,42 @@ describe("InteractiveQuestion", () => {
           screen.queryByRole("button", { name: "Alerts" }),
         ).not.toBeInTheDocument();
       });
+    });
+  });
+
+  describe("alert modal", () => {
+    it("should show alert list modal when there are existing alerts", async () => {
+      await setup({
+        withAlerts: true,
+        isEmailSetup: true,
+        canManageSubscriptions: true,
+        isModel: false,
+        enterprisePlugins: ["sdk_notifications"],
+        notifications: [createMockNotification()],
+      });
+
+      expect(
+        within(screen.getByRole("gridcell")).getByText("Test Row"),
+      ).toBeVisible();
+
+      await userEvent.click(screen.getByRole("button", { name: "Alerts" }));
+
+      // Verify the alert list modal appears, not the create modal
+      const modal = screen.getByRole("dialog");
+      const withinModal = within(modal);
+
+      // Show the alert list modal title
+      expect(
+        await withinModal.findByRole("heading", { name: "Edit alerts" }),
+      ).toBeVisible();
+
+      // Should show the button to create a new alert in the list modal
+      expect(withinModal.getByText("New alert")).toBeVisible();
+
+      // Should NOT show the create alert form fields
+      expect(
+        withinModal.queryByText("What do you want to be alerted about?"),
+      ).not.toBeInTheDocument();
     });
   });
 });
