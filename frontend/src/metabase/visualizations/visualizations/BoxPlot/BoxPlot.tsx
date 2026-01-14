@@ -1,25 +1,29 @@
 import type { EChartsType } from "echarts/core";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { type MouseEvent, useCallback, useMemo, useRef, useState } from "react";
+import { useSet } from "react-use";
 
 import { isReducedMotionPreferred } from "metabase/lib/dom";
-import { Flex, useMantineTheme } from "metabase/ui";
 import { extractRemappings } from "metabase/visualizations";
 import { ChartRenderingErrorBoundary } from "metabase/visualizations/components/ChartRenderingErrorBoundary";
 import { ResponsiveEChartsRenderer } from "metabase/visualizations/components/EChartsRenderer";
 import {
+  getBoxPlotLayoutModel,
   getBoxPlotModel,
   getBoxPlotOption,
   getBoxPlotTooltipOption,
 } from "metabase/visualizations/echarts/boxplot";
 import { getChartMeasurements } from "metabase/visualizations/echarts/cartesian/chart-measurements";
+import { getLegendItems } from "metabase/visualizations/echarts/cartesian/model/legend";
 import { useCloseTooltipOnScroll } from "metabase/visualizations/echarts/tooltip";
 import { useBrowserRenderingContext } from "metabase/visualizations/hooks/use-browser-rendering-context";
 import { getDashboardAdjustedSettings } from "metabase/visualizations/shared/settings-adjustments";
 import type { VisualizationProps } from "metabase/visualizations/types";
-import { getChartPadding } from "metabase/visualizations/visualizations/CartesianChart/padding";
+import {
+  CartesianChartLegendLayout,
+  CartesianChartRoot,
+} from "metabase/visualizations/visualizations/CartesianChart/CartesianChart.styled";
 import { useTooltipMouseLeave } from "metabase/visualizations/visualizations/CartesianChart/use-tooltip-mouse-leave";
 
-import S from "./BoxPlot.module.css";
 import { BOXPLOT_CHART_DEFINITION } from "./chart-definition";
 import { useBoxPlotEvents } from "./events";
 
@@ -32,17 +36,19 @@ function _BoxPlot({
   gridSize,
   isDashboard,
   isQueryBuilder,
+  isFullscreen,
+  hovered,
+  showAllLegendItems,
   onVisualizationClick,
   onHoverChange,
   visualizationIsClickable,
   onChangeCardAndRun,
   onRender,
 }: VisualizationProps) {
-  const theme = useMantineTheme();
-  const padding = getChartPadding({ theme, isQueryBuilder });
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<EChartsType>();
   const [chartSize, setChartSize] = useState({ width: 0, height: 0 });
+  const [hiddenSeries, { toggle: toggleSeriesVisibility }] = useSet<string>();
 
   // Handle remappings
   const rawSeriesWithRemappings = useMemo(
@@ -70,8 +76,33 @@ function _BoxPlot({
   );
 
   const chartModel = useMemo(
-    () => getBoxPlotModel(rawSeriesWithRemappings, settings, showWarning),
-    [rawSeriesWithRemappings, settings, showWarning],
+    () =>
+      getBoxPlotModel(
+        rawSeriesWithRemappings,
+        settings,
+        Array.from(hiddenSeries),
+        showWarning,
+      ),
+    [rawSeriesWithRemappings, settings, hiddenSeries, showWarning],
+  );
+
+  const legendItems = useMemo(
+    () => getLegendItems(chartModel.seriesModels, showAllLegendItems),
+    [chartModel, showAllLegendItems],
+  );
+  const hasLegend = legendItems.length > 1;
+
+  const handleToggleSeriesVisibility = useCallback(
+    (event: MouseEvent, seriesIndex: number) => {
+      const seriesModel = chartModel.seriesModels[seriesIndex];
+      const willShowSeries = hiddenSeries.has(seriesModel.dataKey);
+      const hasMoreVisibleSeries =
+        chartModel.seriesModels.length - hiddenSeries.size > 1;
+      if (hasMoreVisibleSeries || willShowSeries) {
+        toggleSeriesVisibility(seriesModel.dataKey);
+      }
+    },
+    [chartModel, hiddenSeries, toggleSeriesVisibility],
   );
 
   const chartMeasurements = useMemo(
@@ -87,6 +118,18 @@ function _BoxPlot({
     [chartModel, settings, chartSize.width, chartSize.height, renderingContext],
   );
 
+  const layoutModel = useMemo(
+    () =>
+      getBoxPlotLayoutModel({
+        chartModel,
+        chartMeasurements,
+        settings,
+        chartWidth: chartSize.width,
+        renderingContext,
+      }),
+    [chartModel, chartMeasurements, settings, chartSize.width, renderingContext],
+  );
+
   const option = useMemo(() => {
     if (chartSize.width === 0 || chartSize.height === 0) {
       return null;
@@ -97,23 +140,24 @@ function _BoxPlot({
     return {
       ...getBoxPlotOption(
         chartModel,
-        chartMeasurements,
+        layoutModel,
         null,
         [],
         settings,
-        chartSize.width,
         shouldAnimate,
         renderingContext,
       ),
       tooltip: getBoxPlotTooltipOption(chartModel, settings, containerRef),
     };
-  }, [chartModel, chartMeasurements, settings, chartSize, renderingContext]);
+  }, [chartModel, layoutModel, settings, chartSize, renderingContext]);
 
   const { eventHandlers } = useBoxPlotEvents({
     chartRef,
     chartModel,
     rawSeries,
     settings,
+    hovered,
+    onHoverChange,
     onVisualizationClick,
     visualizationIsClickable,
     onChangeCardAndRun,
@@ -133,16 +177,29 @@ function _BoxPlot({
   const hasValidOption = option !== null;
 
   return (
-    <Flex className={S.root} direction="column" h="100%" p={padding}>
-      <ResponsiveEChartsRenderer
-        key={hasValidOption ? "chart" : "measuring"}
-        ref={containerRef}
-        option={option ?? {}}
-        eventHandlers={hasValidOption ? eventHandlers : undefined}
-        onInit={hasValidOption ? handleInit : undefined}
-        onResize={handleResize}
-      />
-    </Flex>
+    <CartesianChartRoot isQueryBuilder={isQueryBuilder}>
+      <CartesianChartLegendLayout
+        isReversed={settings["legend.is_reversed"]}
+        hasLegend={hasLegend}
+        items={legendItems}
+        hovered={hovered}
+        isFullscreen={isFullscreen}
+        isQueryBuilder={isQueryBuilder}
+        onToggleSeriesVisibility={handleToggleSeriesVisibility}
+        onHoverChange={onHoverChange}
+        width={width}
+        height={height}
+      >
+        <ResponsiveEChartsRenderer
+          key={hasValidOption ? "chart" : "measuring"}
+          ref={containerRef}
+          option={option ?? {}}
+          eventHandlers={hasValidOption ? eventHandlers : undefined}
+          onInit={hasValidOption ? handleInit : undefined}
+          onResize={handleResize}
+        />
+      </CartesianChartLegendLayout>
+    </CartesianChartRoot>
   );
 }
 

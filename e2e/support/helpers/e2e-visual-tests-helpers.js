@@ -86,6 +86,7 @@ export function chartPathsWithFillColors(colors) {
 }
 
 const CIRCLE_PATH = "M1 0A1 1 0 1 1 1 -0.0001";
+const DIAMOND_PATH = "M0 -1L1 0L0 1L-1 0Z";
 export function cartesianChartCircle() {
   return echartsContainer()
     .find(`path[d="${CIRCLE_PATH}"]`)
@@ -286,6 +287,6 @@ export const BoxPlot = {
   },
 
   getMeanMarkers(container) {
-    return getBoxPlotContainer(container).find('path[symbol="diamond"]');
+    return getBoxPlotContainer(container).find(`path[d="${DIAMOND_PATH}"]`);
   },
 };

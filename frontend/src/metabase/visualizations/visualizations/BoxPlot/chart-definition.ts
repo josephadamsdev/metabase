@@ -97,8 +97,8 @@ export const BOXPLOT_CHART_DEFINITION = {
   noun: t`box plot`,
   minSize: getMinSize("boxplot"),
   defaultSize: getDefaultSize("boxplot"),
-  maxMetricsSupported: 1,
-  maxDimensionsSupported: 1,
+  maxMetricsSupported: Infinity,
+  maxDimensionsSupported: 2,
   transformSeries,
 
   isSensible: (data: DatasetData) => {

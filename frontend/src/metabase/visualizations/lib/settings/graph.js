@@ -1227,87 +1227,15 @@ function getBoxPlotDefaultMetrics(rawSeries, settings) {
 }
 
 export const BOXPLOT_DATA_SETTINGS = {
-  ...columnSettings({
-    getColumns: ([{ data: { cols } }]) => cols,
-    hidden: true,
-  }),
+  ...GRAPH_DATA_SETTINGS,
   "graph.dimensions": {
-    get section() {
-      return t`Data`;
-    },
-    get title() {
-      return t`X-axis`;
-    },
-    widget: "fields",
-    isValid: (series, vizSettings) => {
-      const dimensions = vizSettings["graph.dimensions"] ?? [];
-      if (dimensions.length === 0) {
-        const defaultDimensions = getBoxPlotDefaultDimensions(series, vizSettings);
-        return defaultDimensions.length === 0 || defaultDimensions[0] == null;
-      }
-      const validDimensions = dimensions.filter(d => d != null);
-      if (validDimensions.length > 1) {
-        return false;
-      }
-      return columnsAreValid(dimensions, series[0]?.data, isDimension);
-    },
-    getDefault: (series, vizSettings) => getBoxPlotDefaultDimensions(series, vizSettings),
-    persistDefault: true,
-    getProps: ([{ data }]) => {
-      const options = data.cols
-        .filter(col => isDimension(col) && !isMetric(col))
-        .map(getOptionFromColumn);
-      return {
-        options,
-        addAnother: null,
-        columns: data.cols,
-        fieldSettingWidgets: [],
-        showColumnSettingForIndicies: [0],
-      };
-    },
-    writeDependencies: ["graph.metrics"],
-    dashboard: false,
-    useRawSeries: true,
+    ...GRAPH_DATA_SETTINGS["graph.dimensions"],
+    getDefault: (series, vizSettings) =>
+      getBoxPlotDefaultDimensions(series, vizSettings),
   },
   "graph.metrics": {
-    get section() {
-      return t`Data`;
-    },
-    get title() {
-      return t`Y-axis`;
-    },
-    widget: "fields",
-    isValid: (series, vizSettings) => {
-      const metrics = vizSettings["graph.metrics"] ?? [];
-      if (metrics.length === 0) {
-        const defaultMetrics = getBoxPlotDefaultMetrics(series, vizSettings);
-        return defaultMetrics.length === 0 || defaultMetrics[0] == null;
-      }
-      const validMetrics = metrics.filter(m => m != null);
-      if (validMetrics.length > 1) {
-        return false;
-      }
-      return columnsAreValid(metrics, series[0]?.data, isMetric);
-    },
-    getDefault: (series, vizSettings) => getBoxPlotDefaultMetrics(series, vizSettings),
-    persistDefault: true,
-    getProps: ([{ data }], vizSettings) => {
-      const options = data.cols
-        .filter(col => isMetric(col))
-        .map(getOptionFromColumn);
-      return {
-        options,
-        addAnother: null,
-        columns: data.cols,
-        showColumnSetting: true,
-        showColorPicker: true,
-        colors: vizSettings["series_settings.colors"],
-      };
-    },
-    readDependencies: ["series_settings.colors"],
-    writeDependencies: ["graph.dimensions"],
-    dashboard: false,
-    useRawSeries: true,
+    ...GRAPH_DATA_SETTINGS["graph.metrics"],
+    getDefault: (series, vizSettings) =>
+      getBoxPlotDefaultMetrics(series, vizSettings),
   },
-  ...seriesSetting(),
 };

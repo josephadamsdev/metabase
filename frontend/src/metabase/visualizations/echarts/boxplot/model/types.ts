@@ -7,6 +7,7 @@ import type {
 } from "metabase-types/api";
 
 import type {
+  BreakoutSeriesModel,
   CategoryXAxisModel,
   ChartDataset,
   DataKey,
@@ -21,6 +22,8 @@ export type { BoxPlotPointsMode, BoxPlotShowValuesMode, BoxPlotWhiskerType };
 
 export type BoxPlotDatum = {
   category: RowValue;
+  seriesKey: DataKey;
+  seriesIndex: number;
   min: number;
   q1: number;
   median: number;
@@ -33,20 +36,28 @@ export type BoxPlotDatum = {
 
 export type BoxPlotLabelFrequency = "fit" | "all";
 
-export type BoxPlotSeriesModel = RegularSeriesModel;
+export type BoxPlotSeriesModel = RegularSeriesModel | BreakoutSeriesModel;
 
 export type BoxPlotChartModel = {
-  // Core data
+  // Core data - flattened across all series
   boxPlotData: BoxPlotDatum[];
   dataset: ChartDataset;
+
+  // Multi-series data structures
+  boxPlotDataBySeries: Map<DataKey, BoxPlotDatum[]>;
+  categories: RowValue[];
+  seriesCount: number;
 
   // Dimension model for column info
   dimensionModel: DimensionModel;
 
+  // Breakout column info (if using breakout mode)
+  breakoutColumn?: DatasetColumn;
+
   // Column lookup
   columnByDataKey: Record<DataKey, DatasetColumn>;
 
-  // Series (single series - BoxPlot only supports one metric)
+  // Series models (multiple for multi-series)
   seriesModels: BoxPlotSeriesModel[];
 
   // Axis models
@@ -54,6 +65,10 @@ export type BoxPlotChartModel = {
   leftAxisModel: YAxisModel | null;
   rightAxisModel: YAxisModel | null;
   yAxisScaleTransforms: NumericAxisScaleTransforms;
+
+  // Series axis assignment for yAxisIndex
+  leftAxisSeriesKeys: Set<DataKey>;
+  rightAxisSeriesKeys: Set<DataKey>;
 
   // BoxPlot-specific display settings
   pointsMode: BoxPlotPointsMode;

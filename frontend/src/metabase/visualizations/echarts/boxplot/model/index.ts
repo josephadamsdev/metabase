@@ -5,10 +5,14 @@ import {
   ECHARTS_CATEGORY_AXIS_NULL_VALUE,
   X_AXIS_DATA_KEY,
 } from "metabase/visualizations/echarts/cartesian/constants/dataset";
-import { getYAxisModel } from "metabase/visualizations/echarts/cartesian/model/axis";
+import {
+  computeSplit,
+  getYAxisModel,
+} from "metabase/visualizations/echarts/cartesian/model/axis";
 import {
   getCardsColumnByDataKeyMap,
   getDatasetKey,
+  getSortedSeriesModels,
   sortDataset,
 } from "metabase/visualizations/echarts/cartesian/model/dataset";
 import {
@@ -19,11 +23,15 @@ import { getAxisTransforms } from "metabase/visualizations/echarts/cartesian/mod
 import type {
   CategoryXAxisModel,
   ChartDataset,
+  DataKey,
   Datum,
+  Extent,
   LabelFormatter,
+  SeriesExtents,
   YAxisModel,
 } from "metabase/visualizations/echarts/cartesian/model/types";
 import type { ShowWarning } from "metabase/visualizations/echarts/types";
+import type { CartesianChartColumns } from "metabase/visualizations/lib/graph/columns";
 import { getCartesianChartColumns } from "metabase/visualizations/lib/graph/columns";
 import type { ComputedVisualizationSettings } from "metabase/visualizations/types";
 import type {
@@ -33,7 +41,7 @@ import type {
   XAxisScale,
 } from "metabase-types/api";
 
-import { computeBoxPlotData } from "./dataset";
+import { computeMultiSeriesBoxPlotData } from "./dataset";
 import type {
   BoxPlotChartModel,
   BoxPlotDatum,
@@ -94,9 +102,10 @@ function createLabelFormatter(
 
 function getBoxPlotDataset(
   rawSeries: RawSeries,
-  dimensionColumnIndex: number,
+  chartColumns: CartesianChartColumns,
 ): ChartDataset {
   const dataset: Datum[] = [];
+  const hasBreakout = "breakout" in chartColumns;
 
   for (const cardSeries of rawSeries) {
     const {
@@ -104,14 +113,14 @@ function getBoxPlotDataset(
       data: { rows, cols },
     } = cardSeries;
 
-    const columnKeys = cols.map(col => getDatasetKey(col, card.id));
-
     for (const row of rows) {
-      const datum: Datum = { [X_AXIS_DATA_KEY]: row[dimensionColumnIndex] };
+      const datum: Datum = { [X_AXIS_DATA_KEY]: row[chartColumns.dimension.index] };
 
-      for (let i = 0; i < columnKeys.length; i++) {
-        datum[columnKeys[i]] = row[i];
-      }
+      cols.forEach((col, colIndex) => {
+        const breakoutValue = hasBreakout ? row[chartColumns.breakout.index] : undefined;
+        const key = getDatasetKey(col, card.id, breakoutValue);
+        datum[key] = row[colIndex];
+      });
 
       dataset.push(datum);
     }
@@ -145,16 +154,24 @@ function getLabelSettings(
   };
 }
 
-function computeYAxisExtent(boxPlotData: BoxPlotDatum[]): [number, number] {
+function computeSeriesExtent(seriesData: BoxPlotDatum[]): Extent | null {
   let minY = Infinity;
   let maxY = -Infinity;
 
-  for (const datum of boxPlotData) {
+  for (const datum of seriesData) {
     if (Number.isFinite(datum.min) && datum.min < minY) {
       minY = datum.min;
     }
     if (Number.isFinite(datum.max) && datum.max > maxY) {
       maxY = datum.max;
+    }
+    if (Number.isFinite(datum.mean)) {
+      if (datum.mean < minY) {
+        minY = datum.mean;
+      }
+      if (datum.mean > maxY) {
+        maxY = datum.mean;
+      }
     }
     for (const outlier of datum.outliers) {
       if (Number.isFinite(outlier)) {
@@ -165,6 +182,41 @@ function computeYAxisExtent(boxPlotData: BoxPlotDatum[]): [number, number] {
           maxY = outlier;
         }
       }
+    }
+  }
+
+  if (!Number.isFinite(minY) || !Number.isFinite(maxY)) {
+    return null;
+  }
+
+  return [minY, maxY];
+}
+
+function computeBoxPlotSeriesExtents(
+  boxPlotDataBySeries: Map<DataKey, BoxPlotDatum[]>,
+): SeriesExtents {
+  const extents: SeriesExtents = {};
+
+  for (const [dataKey, seriesData] of boxPlotDataBySeries) {
+    const extent = computeSeriesExtent(seriesData);
+    if (extent != null) {
+      extents[dataKey] = extent;
+    }
+  }
+
+  return extents;
+}
+
+function computeCombinedExtent(extents: SeriesExtents): Extent {
+  let minY = Infinity;
+  let maxY = -Infinity;
+
+  for (const extent of Object.values(extents)) {
+    if (extent[0] < minY) {
+      minY = extent[0];
+    }
+    if (extent[1] > maxY) {
+      maxY = extent[1];
     }
   }
 
@@ -234,75 +286,171 @@ function createYAxisModelWithExtent(
   return yAxisModel;
 }
 
-function getYAxisPosition(
-  seriesModels: BoxPlotSeriesModel[],
+function shouldAutoSplitBoxPlotYAxis(
   settings: ComputedVisualizationSettings,
-): "left" | "right" {
-  const firstSeriesModel = seriesModels[0];
-  const seriesSettings = firstSeriesModel
-    ? settings.series(firstSeriesModel.legacySeriesSettingsObjectKey)
-    : null;
-  return seriesSettings?.axis === "right" ? "right" : "left";
+  seriesModels: BoxPlotSeriesModel[],
+  seriesExtents: SeriesExtents,
+): boolean {
+  if (!settings["graph.y_axis.auto_split"]) {
+    return false;
+  }
+
+  if (seriesModels.length <= 1) {
+    return false;
+  }
+
+  const yExtents = Object.values(seriesExtents);
+  if (yExtents.length <= 1) {
+    return false;
+  }
+
+  const minRange = Math.min(...yExtents.map(extent => extent[1] - extent[0]));
+  const maxExtent = Math.max(...yExtents.map(extent => extent[1]));
+  const minExtent = Math.min(...yExtents.map(extent => extent[0]));
+  const chartRange = maxExtent - minExtent;
+
+  if (chartRange === 0) {
+    return false;
+  }
+
+  return minRange / chartRange <= 0.05;
+}
+
+function getBoxPlotYAxisSplit(
+  seriesModels: BoxPlotSeriesModel[],
+  seriesExtents: SeriesExtents,
+  settings: ComputedVisualizationSettings,
+): [Set<DataKey>, Set<DataKey>] {
+  const left: DataKey[] = [];
+  const right: DataKey[] = [];
+  const auto: DataKey[] = [];
+
+  for (const seriesModel of seriesModels) {
+    const seriesSettings = settings.series(
+      seriesModel.legacySeriesSettingsObjectKey,
+    );
+    const axis = seriesSettings?.axis;
+
+    if (axis === "left") {
+      left.push(seriesModel.dataKey);
+    } else if (axis === "right") {
+      right.push(seriesModel.dataKey);
+    } else {
+      auto.push(seriesModel.dataKey);
+    }
+  }
+
+  if (!shouldAutoSplitBoxPlotYAxis(settings, seriesModels, seriesExtents)) {
+    return [new Set([...left, ...auto]), new Set(right)];
+  }
+
+  const [autoLeft, autoRight] = computeSplit(seriesExtents, left, right);
+
+  return [new Set(autoLeft), new Set(autoRight)];
 }
 
 export function getBoxPlotModel(
   rawSeries: RawSeries,
   settings: ComputedVisualizationSettings,
+  hiddenSeries: string[] = [],
   showWarning?: ShowWarning,
 ): BoxPlotChartModel {
   const [singleRawSeries] = rawSeries;
   const { data } = singleRawSeries;
 
-  const cardsColumns = [getCartesianChartColumns(data.cols, settings)];
+  const chartColumns = getCartesianChartColumns(data.cols, settings);
+  const hasBreakout = "breakout" in chartColumns;
+  const cardsColumns = [chartColumns];
   const columnByDataKey = getCardsColumnByDataKeyMap(rawSeries, cardsColumns);
   const dimensionModel = getDimensionModel(rawSeries, cardsColumns);
 
-  const seriesModels: BoxPlotSeriesModel[] = getCardSeriesModels(
+  const unsortedSeriesModels = getCardSeriesModels(
     singleRawSeries,
-    cardsColumns[0],
-    [],
+    chartColumns,
+    hiddenSeries,
     false,
     false,
     settings,
   );
+  const seriesModels: BoxPlotSeriesModel[] = getSortedSeriesModels(
+    unsortedSeriesModels,
+    settings,
+  );
 
-  const dimensionColumnIndex = cardsColumns[0].dimension.index;
-  const unsortedDataset = getBoxPlotDataset(rawSeries, dimensionColumnIndex);
+  const unsortedDataset = getBoxPlotDataset(rawSeries, chartColumns);
   const sortScale = getBoxPlotSortScale(settings);
   const dataset = sortDataset(unsortedDataset, sortScale, showWarning);
 
-  const metricColumnName = settings["graph.metrics"]?.[0];
-  const metricColumn = data.cols.find(col => col.name === metricColumnName);
-  const metricDataKey = metricColumn
-    ? getDatasetKey(metricColumn, singleRawSeries.card.id)
-    : seriesModels[0]?.dataKey;
-
   const displaySettings = getDisplaySettings(settings);
+
+  const { boxPlotData, boxPlotDataBySeries, categories } =
+    seriesModels.length > 0
+      ? computeMultiSeriesBoxPlotData(
+          dataset,
+          X_AXIS_DATA_KEY,
+          seriesModels,
+          displaySettings.whiskerType,
+        )
+      : {
+          boxPlotData: [],
+          boxPlotDataBySeries: new Map(),
+          categories: [],
+        };
+
+  const metricColumn = seriesModels[0]?.column;
   const labelSettings = getLabelSettings(settings, metricColumn);
 
-  const boxPlotData = metricDataKey
-    ? computeBoxPlotData(
-        dataset,
-        X_AXIS_DATA_KEY,
-        metricDataKey,
-        displaySettings.whiskerType,
-      )
-    : [];
-
-  const yAxisExtent = computeYAxisExtent(boxPlotData);
   const yAxisScaleTransforms = getAxisTransforms(settings["graph.y_axis.scale"]);
+  const seriesExtents = computeBoxPlotSeriesExtents(boxPlotDataBySeries);
 
-  const yAxisModel = createYAxisModelWithExtent(
+  const [leftAxisSeriesKeys, rightAxisSeriesKeys] = getBoxPlotYAxisSplit(
     seriesModels,
-    dataset,
+    seriesExtents,
     settings,
-    columnByDataKey,
-    yAxisExtent,
-    yAxisScaleTransforms,
   );
 
-  const yAxisPosition = getYAxisPosition(seriesModels, settings);
-  const isRightAxis = yAxisPosition === "right";
+  const leftSeriesModels = seriesModels.filter(s =>
+    leftAxisSeriesKeys.has(s.dataKey),
+  );
+  const rightSeriesModels = seriesModels.filter(s =>
+    rightAxisSeriesKeys.has(s.dataKey),
+  );
+
+  const leftExtents: SeriesExtents = {};
+  const rightExtents: SeriesExtents = {};
+  for (const [dataKey, extent] of Object.entries(seriesExtents)) {
+    if (leftAxisSeriesKeys.has(dataKey)) {
+      leftExtents[dataKey] = extent;
+    } else if (rightAxisSeriesKeys.has(dataKey)) {
+      rightExtents[dataKey] = extent;
+    }
+  }
+
+  const leftAxisModel =
+    leftSeriesModels.length > 0
+      ? createYAxisModelWithExtent(
+          leftSeriesModels,
+          dataset,
+          settings,
+          columnByDataKey,
+          computeCombinedExtent(leftExtents),
+          yAxisScaleTransforms,
+        )
+      : null;
+
+  const rightAxisModel =
+    rightSeriesModels.length > 0
+      ? createYAxisModelWithExtent(
+          rightSeriesModels,
+          dataset,
+          settings,
+          columnByDataKey,
+          computeCombinedExtent(rightExtents),
+          yAxisScaleTransforms,
+        )
+      : null;
+
+  const breakoutColumn = hasBreakout ? chartColumns.breakout.column : undefined;
 
   return {
     dataset,
@@ -310,14 +458,20 @@ export function getBoxPlotModel(
     yAxisScaleTransforms,
     columnByDataKey,
     dimensionModel,
+    boxPlotData,
+    boxPlotDataBySeries,
+    categories,
+    seriesCount: seriesModels.length,
+    breakoutColumn,
     xAxisModel: createXAxisModel(
       dimensionModel.column,
-      boxPlotData.length,
+      categories.length,
       settings,
     ),
-    leftAxisModel: isRightAxis ? null : yAxisModel,
-    rightAxisModel: isRightAxis ? yAxisModel : null,
-    boxPlotData,
+    leftAxisModel,
+    rightAxisModel,
+    leftAxisSeriesKeys,
+    rightAxisSeriesKeys,
     ...displaySettings,
     ...labelSettings,
   };

@@ -15,6 +15,7 @@ import type { BoxPlotChartModel } from "../model/types";
 interface BoxPlotTooltipProps {
   dataIndex: number;
   seriesName?: string;
+  seriesId?: string | number;
   dataValue?: unknown;
   settings: ComputedVisualizationSettings;
   chartModel: BoxPlotChartModel;
@@ -25,6 +26,7 @@ const BoxPlotItemTooltip = ({
   settings,
   dataIndex,
   seriesName,
+  seriesId,
   dataValue,
 }: BoxPlotTooltipProps) => {
   if (dataIndex == null) {
@@ -36,6 +38,7 @@ const BoxPlotItemTooltip = ({
     settings,
     dataIndex,
     seriesName,
+    seriesId != null ? String(seriesId) : undefined,
     dataValue,
   );
 
@@ -74,6 +77,7 @@ export const getBoxPlotTooltipOption = (
           chartModel={chartModel}
           dataIndex={dataIndex}
           seriesName={seriesName}
+          seriesId={seriesId}
           dataValue={data}
         />,
       );
