@@ -23,9 +23,7 @@
   "Find any bad refs in a `query`."
   [_driver :- :keyword
    query   :- ::lib.schema/query]
-  ;; preprocess query first to check for native dependencies
-  (if (-> (qp.preprocess/preprocess query)
-          lib/any-native-stage?)
+  (if (lib/any-native-stage? query)
     ;; Disabling native sql validation for the moment
     ;; see https://metaboat.slack.com/archives/C09DZ0ASL81/p1768334339046829
     ;; (deps.native/validate-native-query driver query)
