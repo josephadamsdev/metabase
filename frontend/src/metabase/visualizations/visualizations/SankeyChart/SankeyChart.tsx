@@ -27,6 +27,7 @@ export const SankeyChart = ({
   height,
   onVisualizationClick,
   onHoverChange,
+  isDocument,
 }: VisualizationProps) => {
   const rawSeriesWithRemappings = useMemo(
     () => extractRemappings(rawSeries),
@@ -78,6 +79,7 @@ export const SankeyChart = ({
         option={option}
         eventHandlers={eventHandlers}
         onInit={handleInit}
+        isDocument={isDocument}
       />
       {sankeyColorsCss}
     </>

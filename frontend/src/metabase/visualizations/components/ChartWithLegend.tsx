@@ -231,5 +231,5 @@ const ChartWithLegendRefWrapper = forwardRef(
 
 export const ChartWithLegend = ExplicitSize<ChartWithLegendProps>({
   wrapped: true,
-  refreshMode: "debounce",
+  refreshMode: (props) => (props.isDocument ? "layout" : "debounce"),
 })(ChartWithLegendRefWrapper);

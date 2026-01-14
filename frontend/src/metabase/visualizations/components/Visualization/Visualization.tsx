@@ -1004,7 +1004,12 @@ export default _.compose(
   connect(mapStateToProps),
   ExplicitSize<VisualizationProps>({
     selector: ".CardVisualization",
-    refreshMode: (props) => (props.isVisible ? "throttle" : "debounceLeading"),
+    refreshMode: (props) =>
+      props.isDocument
+        ? "layout"
+        : props.isVisible
+          ? "throttle"
+          : "debounceLeading",
   }),
 )(
   forwardRef<HTMLDivElement, VisualizationProps>(

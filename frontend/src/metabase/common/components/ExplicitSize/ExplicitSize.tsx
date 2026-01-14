@@ -8,6 +8,7 @@ import type {
   PropsWithoutRef,
 } from "react";
 import React, { Component, createRef } from "react";
+import { flushSync } from "react-dom";
 import _ from "underscore";
 
 import CS from "metabase/css/core/index.css";
@@ -23,6 +24,7 @@ const REFRESH_MODE = {
   debounceLeading: (fn: () => void) =>
     debounce(fn, WAIT_TIME, { leading: true }),
   none: (fn: () => void) => fn,
+  layout: (fn: () => void) => () => flushSync(fn),
 };
 
 export type RefreshMode = keyof typeof REFRESH_MODE;

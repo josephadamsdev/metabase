@@ -22,6 +22,7 @@ export interface EChartsRendererProps {
   height: number | "auto";
   onInit?: (chart: EChartsType) => void;
   notMerge?: boolean;
+  isDocument?: boolean;
 }
 
 export const EChartsRenderer = forwardRef<HTMLDivElement, EChartsRendererProps>(

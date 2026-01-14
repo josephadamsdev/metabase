@@ -201,6 +201,7 @@ export function PieChart(props: VisualizationProps) {
         // we need it to be `false`, otherwise echarts will bug out and be stuck
         // in emphasis state after hovering a slice
         notMerge={false}
+        isDocument={isDocument}
       />
       {valuesColorsCss}
     </ChartWithLegend>

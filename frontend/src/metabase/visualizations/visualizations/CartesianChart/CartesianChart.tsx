@@ -186,6 +186,7 @@ function _CartesianChart(props: VisualizationProps) {
           eventHandlers={eventHandlers}
           onResize={handleResize}
           onInit={handleInit}
+          isDocument={props.isDocument}
         />
       </CartesianChartLegendLayout>
       {seriesColorsCss}
