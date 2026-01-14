@@ -1449,6 +1449,15 @@
      (cons (perms/collection-readwrite-path collection)
            (map perms/collection-readwrite-path descendant-ids)))))
 
+(def ^:dynamic *allow-archiving-tenant-collections?* false)
+
+(defmacro with-allow-archive-tenant-collections
+  "Usually we don't allow archiving tenant specific root collections, just like personal collections. But
+  if a tenant is deactivated, we should allow archiving them."
+  [& body]
+  `(binding [*allow-archiving-tenant-collections?* true]
+     (do ~@body)))
+
 (mu/defn archive-collection!
   "Mark a collection as archived, along with all its children."
   [collection :- CollectionWithLocationAndIDOrRoot]
@@ -1457,7 +1466,8 @@
     @api/*current-user-permissions-set*
     (perms-for-archiving collection)))
   (api/check-400
-   (not= (:type collection) "tenant-specific-root-collection"))
+   (or *allow-archiving-tenant-collections?*
+       (not= (:type collection) "tenant-specific-root-collection")))
   (t2/with-transaction [_conn]
     (let [archive-operation-id    (str (random-uuid))
           affected-collection-ids (cons (u/the-id collection)
@@ -1661,7 +1671,6 @@
   For newly created Collections at the root-level, copy the existing permissions for the Root Collection."
   [{:keys [location id], collection-namespace :namespace, :as collection}]
   (when-not (or (is-personal-collection-or-descendant-of-one? collection)
-                (is-dedicated-tenant-collection-or-descendant? collection)
                 (is-trash-or-descendant? collection))
     (let [parent-collection-id (location-path->parent-id location)]
       (copy-collection-permissions! (or parent-collection-id (assoc root-collection :namespace collection-namespace))

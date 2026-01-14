@@ -34,6 +34,7 @@ import type { CollectionId, CollectionNamespace } from "metabase-types/api";
 
 import { EditUserStrategyModal } from "./EditUserStrategyModal";
 import { EditUserStrategySettingsButton } from "./EditUserStrategySettingsButton";
+import { CanAccessTenantSpecificRoute } from "./components/CanAccessTenantSpecificRoute";
 import { ExternalGroupDetailApp } from "./components/ExternalGroupDetailApp/ExternalGroupDetailApp";
 import { ExternalGroupsListingApp } from "./components/ExternalGroupsListingApp/ExternalGroupsListingApp";
 import { ExternalPeopleListingApp } from "./components/ExternalPeopleListingApp/ExternalPeopleListingApp";
@@ -45,6 +46,7 @@ import { TenantCollectionPermissionsPage } from "./components/TenantCollectionPe
 import { TenantDisplayName } from "./components/TenantDisplayName";
 import { FormTenantWidget } from "./components/TenantFormWidget";
 import { TenantGroupHintIcon } from "./components/TenantGroupHintIcon";
+import { TenantSpecificCollectionPermissionsPage } from "./components/TenantSpecificCollectionPermissionsPage";
 import { TenantSpecificCollectionsItemList } from "./components/TenantSpecificCollectionsItemList";
 import { TenantUsersList } from "./components/TenantUsersList";
 import { TenantUsersPersonalCollectionList } from "./components/TenantUsersPersonalCollectionList";
@@ -125,19 +127,32 @@ export function initializePlugin() {
   if (hasPremiumFeature("tenants")) {
     PLUGIN_TENANTS.isEnabled = true;
 
-    // Register tenant collection permissions tab and routes
+    // Register tenant collection permissions tabs and routes
     PLUGIN_ADMIN_PERMISSIONS_TABS.tabs.push({
       name: t`Shared collections`,
       value: "tenant-collections",
     });
 
+    PLUGIN_ADMIN_PERMISSIONS_TABS.tabs.push({
+      name: t`Tenant collections`,
+      value: "tenant-specific-collections",
+    });
+
     PLUGIN_ADMIN_PERMISSIONS_TABS.getRoutes = () => (
-      <Route
-        path="tenant-collections"
-        component={TenantCollectionPermissionsPage}
-      >
-        <Route path=":collectionId" />
-      </Route>
+      <>
+        <Route
+          path="tenant-collections"
+          component={TenantCollectionPermissionsPage}
+        >
+          <Route path=":collectionId" />
+        </Route>
+        <Route
+          path="tenant-specific-collections"
+          component={TenantSpecificCollectionPermissionsPage}
+        >
+          <Route path=":collectionId" />
+        </Route>
+      </>
     );
 
     PLUGIN_TENANTS.EditUserStrategyModal = EditUserStrategyModal;
@@ -235,6 +250,7 @@ export function initializePlugin() {
     PLUGIN_TENANTS.TenantSpecificCollectionsItemList =
       TenantSpecificCollectionsItemList;
     PLUGIN_TENANTS.TenantCollectionList = TenantCollectionList;
+    PLUGIN_TENANTS.CanAccessTenantSpecificRoute = CanAccessTenantSpecificRoute;
     PLUGIN_TENANTS.TenantUsersList = TenantUsersList;
     PLUGIN_TENANTS.TenantUsersPersonalCollectionList =
       TenantUsersPersonalCollectionList;

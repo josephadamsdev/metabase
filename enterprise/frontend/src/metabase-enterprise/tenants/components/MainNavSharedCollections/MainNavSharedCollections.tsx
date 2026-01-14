@@ -3,6 +3,7 @@ import { t } from "ttag";
 
 import {
   useCreateCollectionMutation,
+  useGetCollectionQuery,
   useListCollectionsQuery,
 } from "metabase/api";
 import { CreateCollectionForm } from "metabase/collections/components/CreateCollectionForm";
@@ -44,6 +45,14 @@ export const MainNavSharedCollections = ({
   const [modalOpen, setModalOpen] = useState(false);
   const isTenantsEnabled = useSetting("use-tenants");
   const isAdmin = useSelector(getUserIsAdmin);
+
+  // Check if non-admin user has access to tenant-specific namespace
+  const { data: tenantSpecificRoot } = useGetCollectionQuery(
+    { id: "root", namespace: "tenant-specific" },
+    { skip: !isTenantsEnabled || isTenantUser || isAdmin },
+  );
+  // If the query succeeds (returns data), user has read access
+  const canAccessTenantSpecific = isAdmin || !!tenantSpecificRoot;
 
   // Fetch flat list of tenant collections to check if any are remote-synced
   const { data: tenantCollectionsList = [] } = useListCollectionsQuery(
@@ -142,7 +151,7 @@ export const MainNavSharedCollections = ({
               showChangesBadge(item?.id) && <CollectionSyncStatusBadge />
             }
           />
-          {isAdmin && (
+          {canAccessTenantSpecific && (
             <PaddedSidebarLink icon="group" url={tenantSpecificCollections()}>
               {t`Tenant collections`}
             </PaddedSidebarLink>

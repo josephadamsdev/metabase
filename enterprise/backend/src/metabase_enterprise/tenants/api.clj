@@ -5,6 +5,7 @@
    [metabase.api.common :as api]
    [metabase.api.macros :as api.macros]
    [metabase.api.routes.common :refer [+auth]]
+   [metabase.collections.models.collection :as collection]
    [metabase.events.core :as events]
    [metabase.request.core :as request]
    [metabase.util :as u]
@@ -66,7 +67,7 @@
    {:keys [status]} :- [:map
                         [:status {:default "all"} [:enum "all" "deactivated" "active"]]]
    _]
-  (api/check-403 api/*is-superuser?*)
+  (api/check-403 (or api/*is-superuser?* (not (:tenant_id @api/*current-user*))))
   {:data (present-tenants
           (t2/select :model/Tenant (cond-> {:order-by [[:id :asc]]}
                                      (request/paged?) (assoc :limit (request/limit) :offset (request/offset))
@@ -84,18 +85,23 @@
 (mu/defn- update-tenant!
   [tenant-id :- ms/PositiveInt
    {:keys [is_active] :as tenant} :- UpdateTenantArguments]
-  (when (false? is_active)
-    (t2/update! :model/User {:is_active true :tenant_id tenant-id}
-                {:is_active false :deactivated_with_tenant true}))
-  (when (true? is_active)
-    (t2/update! :model/User {:is_active false :tenant_id tenant-id :deactivated_with_tenant true}
-                {:is_active true :deactivated_with_tenant nil}))
-  (let [tenant-before-update (t2/select-one :model/Tenant tenant-id)
-        _                    (t2/update! :model/Tenant {:id tenant-id} tenant)
-        tenant-after-update  (t2/select-one :model/Tenant tenant-id)]
-    (events/publish-event! :event/tenant-update {:object          tenant-after-update
-                                                 :previous-object tenant-before-update})
-    tenant-after-update))
+  (t2/with-transaction [_cn]
+    (collection/with-allow-archive-tenant-collections
+      (let [tenant-before-update (t2/select-one :model/Tenant tenant-id)
+            _                    (t2/update! :model/Tenant {:id tenant-id} tenant)
+            tenant-after-update  (t2/select-one :model/Tenant tenant-id)]
+        (when (false? is_active)
+          (t2/update! :model/User {:is_active true :tenant_id tenant-id}
+                      {:is_active false :deactivated_with_tenant true})
+          (collection/archive-collection! (t2/select-one :model/Collection (:tenant_collection_id tenant-before-update))))
+        (when (true? is_active)
+          (t2/update! :model/User {:is_active false :tenant_id tenant-id :deactivated_with_tenant true}
+                      {:is_active true :deactivated_with_tenant nil})
+          (collection/unarchive-collection! (t2/select-one :model/Collection (:tenant_collection_id tenant-before-update))
+                                            {}))
+        (events/publish-event! :event/tenant-update {:object          tenant-after-update
+                                                     :previous-object tenant-before-update})
+        tenant-after-update))))
 
 (api.macros/defendpoint :put "/:id" :- Tenant
   "Update a tenant, can set name, attributes, or whether this tenant is active."
@@ -111,7 +117,7 @@
 (api.macros/defendpoint :get "/:id" :- Tenant
   "Get info about a tenant"
   [{id :id} :- [:map {:closed true} [:id ms/PositiveInt]]]
-  (api/check-403 api/*is-superuser?*)
+  (api/check-403 (or api/*is-superuser?* (not (:tenant_id @api/*current-user*))))
   (present-tenant (t2/select-one :model/Tenant :id id)))
 
 (def ^{:arglists '([request respond raise])} routes

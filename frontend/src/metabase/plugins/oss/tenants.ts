@@ -47,6 +47,9 @@ const getDefaultPluginTenants = () => ({
   TenantSpecificCollectionsItemList: (_props: CollectionItemListProps) =>
     null as React.ReactElement | null,
   TenantCollectionList: PluginPlaceholder,
+  CanAccessTenantSpecificRoute: PluginPlaceholder as React.ComponentType<{
+    children: React.ReactNode;
+  }>,
   TenantUsersList: PluginPlaceholder,
   TenantUsersPersonalCollectionList: PluginPlaceholder as React.ComponentType<{
     params: { tenantId: string };
@@ -116,6 +119,9 @@ export const PLUGIN_TENANTS: {
     props: CollectionItemListProps,
   ) => React.ReactElement | null;
   TenantCollectionList: React.ComponentType;
+  CanAccessTenantSpecificRoute: React.ComponentType<{
+    children: React.ReactNode;
+  }>;
   TenantUsersList: React.ComponentType;
   TenantUsersPersonalCollectionList: React.ComponentType<{
     params: { tenantId: string };
