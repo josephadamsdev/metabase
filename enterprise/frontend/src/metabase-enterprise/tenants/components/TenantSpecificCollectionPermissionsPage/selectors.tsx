@@ -40,9 +40,8 @@ export const tenantSpecificCollectionsQuery = {
 };
 
 export const getIsTenantSpecificDirty = createSelector(
-  (state: State) => state.admin.permissions.tenantSpecificCollectionPermissions,
-  (state: State) =>
-    state.admin.permissions.originalTenantSpecificCollectionPermissions,
+  (state: State) => state.admin.permissions.tenantCollectionPermissions,
+  (state: State) => state.admin.permissions.originalTenantCollectionPermissions,
   (
     permissions: CollectionPermissions,
     originalPermissions: CollectionPermissions,
@@ -99,7 +98,7 @@ export const getTenantSpecificCollectionsSidebar = createSelector(
 );
 
 const getTenantSpecificCollectionsPermissions = (state: State) =>
-  state.admin.permissions.tenantSpecificCollectionPermissions;
+  state.admin.permissions.tenantCollectionPermissions;
 
 const findCollection = (
   collections: Collection[],
